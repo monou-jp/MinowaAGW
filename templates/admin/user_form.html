@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="crumbs"><a href="/admin/users">職員管理</a>{{ icon('chevron-right') }}{{ u.name if u else '新規登録' }}</div>
+<div class="page-head"><div><h1>{{ icon('user-cog') }}{{ title }}</h1>{% if u %}<div class="sub">登録 {{ u.created_at|dt('full') }}・最終ログイン {{ u.last_login|dt('full') if u.last_login else '未ログイン' }}</div>{% endif %}</div></div>
+{% for err in errors or [] %}<div class="alert danger">{{ icon('circle-alert') }}<span>{{ err }}</span></div>{% endfor %}
+<div class="split">
+  <form method="post" action="/admin/users/save" class="card">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">{% if u %}<input type="hidden" name="id" value="{{ u.id }}">{% endif %}
+    <div class="card-body"><div class="form-grid">
+      <div class="field"><label>氏名<span class="req">必須</span></label><input class="input" name="name" value="{{ u.name if u else '' }}" required placeholder="山田 太郎"></div>
+      <div class="field"><label>ふりがな</label><input class="input" name="kana" value="{{ u.kana if u else '' }}" placeholder="やまだ たろう"><div class="hint">名簿検索・並び順に使います。</div></div>
+      <div class="field"><label>職員ID（ログインID）<span class="req">必須</span></label><input class="input" name="login_id" value="{{ u.login_id if u else '' }}" required pattern="[A-Za-z0-9_.@\-]+" title="半角英数字と _ . @ -"></div>
+      <div class="field"><label>職員番号</label><input class="input" name="employee_no" value="{{ u.employee_no if u else '' }}"><div class="hint">職員番号でもログインできます。</div></div>
+      <div class="field"><label>部署</label><select class="select" name="department"><option value="">（なし）</option>{% for d in depts %}<option value="{{ d.id }}"{% if u and u.department_id == d.id %} selected{% endif %}>{{ '　' if d.parent_id else '' }}{{ d.name }}{{ '（無効）' if not d.is_active }}</option>{% endfor %}</select></div>
+      <div class="field"><label>役職</label><select class="select" name="position"><option value="">（なし）</option>{% for p in positions %}<option value="{{ p.id }}"{% if u and u.position_id == p.id %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label>職種</label><input class="input" name="job_title" value="{{ u.job_title if u else '' }}" list="jobs" placeholder="看護師・医師・事務員 など">
+        <datalist id="jobs">{% for j in ['医師','看護師','准看護師','看護補助者','薬剤師','診療放射線技師','臨床検査技師','理学療法士','作業療法士','言語聴覚士','管理栄養士','臨床工学技士','医療ソーシャルワーカー','医療事務','事務員','システムエンジニア'] %}<option value="{{ j }}">{% endfor %}</datalist></div>
+      <div class="field"><label>メール</label><input class="input" type="email" name="email" value="{{ u.email if u else '' }}"></div>
+      <div class="field"><label>内線</label><input class="input" name="extension" value="{{ u.extension if u else '' }}"></div>
+      <div class="field"><label>院内PHS</label><input class="input" name="phs" value="{{ u.phs if u else '' }}"></div>
+      {% if not u %}<div class="field"><label>初期パスワード</label><input class="input" name="password" placeholder="空欄なら自動生成"><div class="hint">初回ログイン時に変更を求めます。</div></div>{% endif %}
+      <div class="field"><label>権限</label><select class="select" name="role"><option value="user">一般</option><option value="admin"{% if u and u.role == 'admin' %} selected{% endif %}>システム管理者</option></select></div>
+      <div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" name="is_active" value="1"{% if not u or u.is_active %} checked{% endif %}>有効（チェックを外すと退職・休職扱いでログイン不可）</label></div>
+    </div></div>
+    <div class="card-foot form-actions"><button class="btn primary">保存</button><a class="btn ghost" href="/admin/users">一覧へ</a></div>
+  </form>
+  {% if u %}
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('shield') }}アカウント操作</h3></div>
+    <div class="card-body stack">
+      <form method="post" action="/admin/users/{{ u.id }}/reset" data-confirm="{{ u.name }} さんのパスワードをリセットしますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn block">{{ icon('key-round') }}パスワードをリセット</button><div class="hint">仮パスワードを発行します。</div></form>
+      <form method="post" action="/admin/users/{{ u.id }}/logout"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn block">{{ icon('log-out') }}全端末から強制ログアウト</button></form>
+      {% if u.locked_until %}<form method="post" action="/admin/users/{{ u.id }}/unlock"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn block">{{ icon('lock-open') }}ロック解除</button></form>{% endif %}
+      <a class="btn block ghost" href="/admin/audit?user={{ u.login_id|urlencode }}">{{ icon('scroll-text') }}この職員の操作ログ</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

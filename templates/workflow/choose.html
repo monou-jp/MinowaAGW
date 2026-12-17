@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="crumbs"><a href="/workflow">申請・承認</a>{{ icon('chevron-right') }}申請書を選ぶ</div>
+<div class="page-head"><div><h1>{{ icon('file-plus') }}申請書を選ぶ</h1></div></div>
+{% for cat, ts in cats.items() %}
+<h2 class="mb-8 mt-16" style="font-size:14px;color:var(--muted)">{{ cat }}</h2>
+<div class="grid cols-3">
+  {% for t in ts %}
+  <a class="card stat" href="/workflow/new/{{ t.id }}" style="align-items:flex-start">
+    <span class="ic {{ 'tone-red' if cat == '医療安全' else ('tone-brand' if cat == '勤務' else 'tone-amber') }}">{{ icon('shield-alert' if cat == '医療安全' else ('calendar-check' if cat == '勤務' else 'file-text'), 'lg') }}</span>
+    <span><b>{{ t.name }}</b><span class="lbl">{{ t.description }}</span></span>
+  </a>
+  {% endfor %}
+</div>
+{% else %}<div class="card"><div class="empty">利用できる申請書がありません。</div></div>{% endfor %}
+{% endblock %}

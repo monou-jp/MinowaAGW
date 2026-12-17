@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ icon('bell') }}通知</h1><div class="sub">通達・申請・予定・アンケートなどのお知らせです。</div></div>
+  <div class="actions"><button class="btn" data-action="read-all-notifications" data-reload="1">{{ icon('check-check') }}すべて既読にする</button></div>
+</div>
+<div class="card">
+  {% if pager.items %}
+  <ul class="list">
+    {% for n in pager.items %}
+    <li><a class="list-item{% if not n.read_at %} unread{% endif %}" href="/n/{{ n.id }}">
+      <span class="stat" style="padding:0"><span class="ic tone-{{ {'notice':'brand','wf':'amber','schedule':'blue','survey':'violet','chat':'green'}.get(n.kind,'gray') }}" style="width:34px;height:34px">{{ icon({'notice':'megaphone','wf':'stamp','schedule':'calendar-days','survey':'clipboard-list','chat':'messages-square'}.get(n.kind,'bell'), 'sm') }}</span></span>
+      <span class="grow"><span class="title">{{ n.title }}</span><span class="meta">{{ n.created_at|ago }}</span></span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  {{ m.pager(pager) }}
+  {% else %}{{ m.empty('通知はありません', 'bell-off') }}{% endif %}
+</div>
+{% endblock %}

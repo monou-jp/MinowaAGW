@@ -1,0 +1,12 @@
+{% macro wf_field(fd, val) -%}
+{% set name = 'f_' ~ fd.key %}
+<div class="field{{ ' span-2' if fd.type == 'textarea' }}">
+  <label>{{ fd.label }}{% if fd.required %}<span class="req">必須</span>{% endif %}</label>
+  {% if fd.type == 'textarea' %}<textarea class="textarea" name="{{ name }}"{% if fd.required %} required{% endif %}>{{ val }}</textarea>
+  {% elif fd.type == 'select' %}<select class="select" name="{{ name }}"{% if fd.required %} required{% endif %}><option value="">選択してください</option>{% for o in fd.options %}<option{% if o == val %} selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+  {% elif fd.type == 'radio' %}<div class="seg" style="flex-wrap:wrap">{% for o in fd.options %}<label><input type="radio" name="{{ name }}" value="{{ o }}"{% if o == val or (not val and loop.first and fd.required) %} checked{% endif %}><span>{{ o }}</span></label>{% endfor %}</div>
+  {% elif fd.type in ('date', 'time') %}<input class="input" type="{{ fd.type }}" name="{{ name }}" value="{{ val }}"{% if fd.required %} required{% endif %} style="max-width:200px">
+  {% elif fd.type == 'number' %}<input class="input" type="text" inputmode="decimal" name="{{ name }}" value="{{ val }}"{% if fd.required %} required{% endif %} style="max-width:200px">
+  {% else %}<input class="input" type="text" name="{{ name }}" value="{{ val }}" maxlength="200"{% if fd.required %} required{% endif %}>{% endif %}
+</div>
+{%- endmacro %}

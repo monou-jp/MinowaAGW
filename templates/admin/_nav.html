@@ -1,0 +1,5 @@
+<div class="tabs">
+  {% for href, ic, label in [('/admin','layout-dashboard','概要'),('/admin/users','users','職員'),('/admin/departments','building-2','部署'),('/admin/positions','award','役職'),('/admin/groups','users-round','グループ・委員会'),('/admin/facilities','door-open','施設・備品'),('/admin/workflow','stamp','申請書'),('/admin/audit','scroll-text','操作ログ')] %}
+  <a href="{{ href }}" class="{{ 'active' if path == href or (href != '/admin' and path.startswith(href)) }}">{{ icon(ic, 'sm') }}{{ label }}</a>
+  {% endfor %}
+</div>

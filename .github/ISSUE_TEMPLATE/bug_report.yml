@@ -1,0 +1,55 @@
+name: 不具合の報告
+description: 動作がおかしい・エラーになるなどの問題を報告する
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **患者の氏名・病名・ID など個人情報や、職員・施設の機密情報は絶対に書かないでください。**
+        スクリーンショットやログを添付する場合も、氏名・メールアドレス・通達や申請の本文などが写っていないか確認してください。
+        脆弱性は公開の Issue ではなく [非公開の報告](https://github.com/monou-jp/MinowaAGW/security/advisories/new) をご利用ください。
+  - type: textarea
+    id: what
+    attributes:
+      label: 何が起きたか
+      description: 期待した動作と実際の動作
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      placeholder: |
+        1. 通達・回覧で ○○ を開く
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Minowa AGW のバージョン
+      description: 管理 → システム管理 → システム情報で確認できます
+      placeholder: "3.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 動作方式
+      options:
+        - WSGI（waitress など・常駐）
+        - CGI（Apache / レンタルサーバー）
+        - python index.py（開発用）
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 環境
+      placeholder: "例: Ubuntu 24.04 / Python 3.12 / Edge 131"
+  - type: textarea
+    id: logs
+    attributes:
+      label: エラーメッセージ・ログ
+      description: data/app.log やサーバーのエラーログなど（個人情報を含まないこと）
+      render: text

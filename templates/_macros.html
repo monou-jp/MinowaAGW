@@ -1,0 +1,71 @@
+{% macro avatar(u, size='') -%}
+{%- if u -%}<span class="avatar {{ size }}" style="--h:{{ (u.id * 47) % 360 }}" title="{{ u.name }}">{{ u.name[:1] }}</span>
+{%- else -%}<span class="avatar {{ size }}" style="--h:210">?</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro avatar_id(uid, name, size='') -%}
+<span class="avatar {{ size }}" style="--h:{{ (uid * 47) % 360 }}" title="{{ name }}">{{ (name or '?')[:1] }}</span>
+{%- endmacro %}
+
+{% macro user_line(u) -%}
+{{ u.name }}{% if u.department %}<small class="muted">（{{ u.department.name }}）</small>{% endif %}
+{%- endmacro %}
+
+{# 宛先ピッカー。tokens: 'u:1','d:2','g:3','all' のリスト #}
+{% macro picker(name, tokens=[], placeholder='氏名・ふりがな・部署・職員番号で検索', mode='multi', allow_all=True, allow_groups=True, users_only=False, required=False) -%}
+<div class="picker-field" data-picker data-name="{{ name }}" data-mode="{{ mode }}" data-allow-all="{{ 1 if allow_all else 0 }}"
+     data-allow-groups="{{ 1 if allow_groups else 0 }}" data-users-only="{{ 1 if users_only else 0 }}"{% if required %} data-required="1"{% endif %}
+     data-value="{{ tokens|join(',') }}" data-placeholder="{{ placeholder }}">
+  {% for t in tokens %}<input type="hidden" name="{{ name }}" value="{{ t }}">{% endfor %}
+  <div class="picker"><span class="muted small">名簿を読み込み中…</span></div>
+</div>
+{%- endmacro %}
+
+{% macro pager(p) -%}
+{% if p.pages > 1 %}
+<nav class="pager">
+  {% if p.page > 1 %}<a href="{{ p.url(p.page - 1) }}" aria-label="前へ">{{ icon('chevron-left', 'sm') }}</a>{% endif %}
+  {% for n in range(1, p.pages + 1) %}
+    {% if n == p.page %}<span class="cur">{{ n }}</span>
+    {% elif n <= 2 or n > p.pages - 2 or (n - p.page)|abs <= 2 %}<a href="{{ p.url(n) }}">{{ n }}</a>
+    {% elif n == 3 or n == p.pages - 2 %}<span class="gap">…</span>{% endif %}
+  {% endfor %}
+  {% if p.page < p.pages %}<a href="{{ p.url(p.page + 1) }}" aria-label="次へ">{{ icon('chevron-right', 'sm') }}</a>{% endif %}
+  <span class="gap muted">{{ p.total }}件</span>
+</nav>
+{% endif %}
+{%- endmacro %}
+
+{% macro empty(text, ic='inbox') -%}
+<div class="empty">{{ icon(ic) }}{{ text }}</div>
+{%- endmacro %}
+
+{% macro file_list(files) -%}
+{% if files %}
+<div class="files">
+  {% for f in files %}
+  <a class="file" href="/files/{{ f.id }}/{{ f.orig_name|urlencode }}">{{ icon('paperclip') }}<span class="ellipsis">{{ f.orig_name }}</span><small>{{ f.size|filesize }}</small></a>
+  {% endfor %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro upload_field(label='添付ファイル', name='files') -%}
+<div class="field">
+  <label>{{ label }}</label>
+  {% if config.UPLOAD_ENABLED %}
+  <input type="file" name="{{ name }}" multiple class="input" style="padding:6px">
+  <div class="hint">1ファイル{{ config.UPLOAD_MAX_MB }}MBまで。複数選択できます。</div>
+  {% else %}
+  <div class="demo-note">{{ icon('info') }}デモ環境ではファイル添付は動作しません。</div>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+{% set m = {'pending': ('amber', '承認待ち'), 'approved': ('green', '承認済'), 'rejected': ('red', '却下'),
+            'returned': ('violet', '差戻し'), 'withdrawn': ('', '取下げ'), 'draft': ('', '下書き')} %}
+{% set v = m.get(status, ('', status)) %}<span class="badge {{ v[0] }}">{{ v[1] }}</span>
+{%- endmacro %}
+
+{% macro csrf_input() -%}<input type="hidden" name="_csrf" value="{{ csrf }}">{%- endmacro %}

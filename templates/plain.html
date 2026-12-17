@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title or '' }} | {{ config.APP_NAME }}</title>
+<link rel="stylesheet" href="/static/css/app.css?v={{ config.APP_VERSION }}">
+</head>
+<body>
+<main class="content" style="margin:0 auto">{% block content %}{% endblock %}</main>
+</body>
+</html>

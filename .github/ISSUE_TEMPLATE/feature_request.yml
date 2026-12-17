@@ -1,0 +1,27 @@
+name: 機能の提案
+description: 新しい機能や改善を提案する
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **患者の氏名・病名・ID など個人情報や、職員・施設の機密情報は書かないでください。**
+        実装の可否は、[CONTRIBUTING.md](https://github.com/monou-jp/MinowaAGW/blob/main/CONTRIBUTING.md) の方針
+        （閉域網で動く・依存を増やさない・CGI でも動く）に沿って判断します。
+  - type: textarea
+    id: problem
+    attributes:
+      label: 解決したい課題
+      description: どんな場面で何に困っていますか
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 提案内容
+    validations:
+      required: true
+  - type: textarea
+    id: alt
+    attributes:
+      label: 代替案・現在の回避策

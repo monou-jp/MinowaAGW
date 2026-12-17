@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ icon('contact') }}職員名簿</h1><div class="sub">氏名・ふりがな・部署・職種・内線・PHS・職員番号で検索できます（検索はお使いの端末内で行われます）。</div></div>
+  <div class="actions"><button class="btn" type="button" data-action="print">{{ icon('printer') }}印刷</button><button class="btn" type="button" id="d-csv">{{ icon('download') }}CSV</button></div>
+</div>
+<div class="split left">
+  <div class="card sticky-side">
+    <div class="card-head"><h3>{{ icon('building-2') }}部署</h3></div>
+    <div class="card-body" style="padding:8px;max-height:calc(100vh - 200px);overflow:auto"><ul class="tree" id="d-tree"></ul></div>
+  </div>
+  <div class="card">
+    <div class="toolbar">
+      <div class="input-icon grow">{{ icon('search') }}<input class="input" id="d-q" placeholder="例：やまだ　看護　内線2" autofocus></div>
+      <span class="muted small" id="d-count"></span>
+    </div>
+    <div class="table-wrap"><table class="table compact">
+      <thead><tr><th>氏名</th><th>所属</th><th class="hide-sm">役職・職種</th><th>内線</th><th>PHS</th><th class="hide-sm">職員番号</th><th class="no-print"></th></tr></thead>
+      <tbody id="d-body"><tr><td colspan="7"><div class="empty sm">読み込み中…</div></td></tr></tbody>
+    </table></div>
+  </div>
+</div>
+<script type="application/json" id="page-data">{{ {'dept': dept}|js }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/directory.js?v={{ config.APP_VERSION }}"></script>{% endblock %}

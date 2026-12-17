@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
+        include:
+          - os: windows-latest
+            python: "3.13"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          allow-prereleases: true
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - name: CGI スクリプトの改行コードを確認（CRLF だと CGI が 500 エラーになる）
+        if: runner.os == 'Linux'
+        run: |
+          python -c "import sys; sys.exit(1 if any(chr(13).encode() in open(f, 'rb').read() for f in ('index.py', 'poll.py')) else 0)" || { echo "index.py / poll.py が CRLF です"; exit 1; }
+')" index.py poll.py; then echo "index.py / poll.py が CRLF です"; exit 1; fi
+      - name: SPDX ライセンス識別子の確認
+        if: runner.os == 'Linux'
+        run: |
+          missing=$(grep -L 'SPDX-License-Identifier: AGPL-3.0-or-later' $(git ls-files '*.py'))
+          if [ -n "$missing" ]; then echo "SPDX 識別子がありません:"; echo "$missing"; exit 1; fi

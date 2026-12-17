@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1>{{ icon('settings') }}システム管理</h1><div class="sub">委員会・チームなど部署を横断するグループです。宛先選択・予定表・文書の権限で使えます。</div></div></div>
+{% include 'admin/_nav.html' %}
+<div class="split">
+  <div class="card"><table class="table">
+    <thead><tr><th>グループ</th><th class="num">人数</th><th></th></tr></thead>
+    {% for g in groups %}<tr><td><b>{{ g.name }}</b>{% if g.description %}<div class="cell-sub">{{ g.description }}</div>{% endif %}</td><td class="num">{{ members.get(g.id, [])|length }}</td>
+      <td class="shrink"><a class="btn sm ghost" href="?edit={{ g.id }}">{{ icon('pencil', 'sm') }}</a><a class="btn sm ghost" href="/schedule?view=group&g={{ g.id }}" title="予定表">{{ icon('calendar-days', 'sm') }}</a></td></tr>
+    {% else %}<tr><td colspan="3">{{ m.empty('グループはありません', 'users-round') }}</td></tr>{% endfor %}
+  </table></div>
+  <form method="post" action="/admin/groups/save" class="card sticky-side">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+    <div class="card-head"><h3>{{ 'グループの編集' if edit else 'グループの追加' }}</h3>{% if edit %}<div class="actions"><a class="btn sm ghost" href="/admin/groups">新規</a></div>{% endif %}</div>
+    <div class="card-body">
+      <div class="field"><label>名称<span class="req">必須</span></label><input class="input" name="name" value="{{ edit.name if edit else '' }}" required placeholder="例：感染対策委員会"></div>
+      <div class="field"><label>説明</label><input class="input" name="description" value="{{ edit.description if edit else '' }}"></div>
+      <div class="field"><label>メンバー</label>{{ m.picker('members', edit_tokens, allow_all=False, allow_groups=False) }}</div>
+    </div>
+    <div class="card-foot form-actions"><button class="btn primary">保存</button>{% if edit %}<span class="spacer"></span><button class="btn sm danger" form="del-group">削除</button>{% endif %}</div>
+  </form>
+  {% if edit %}<form id="del-group" method="post" action="/admin/groups/{{ edit.id }}/delete" data-confirm="「{{ edit.name }}」を削除しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"></form>{% endif %}
+</div>
+{% endblock %}

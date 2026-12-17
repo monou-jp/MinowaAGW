@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="crumbs"><a href="/survey">アンケート</a>{{ icon('chevron-right') }}回答</div>
+<div class="page-head">
+  <div><h1>{{ s.title }}{% if s.anonymous %} <span class="badge">匿名</span>{% endif %}</h1>
+    <div class="sub">{{ s.author.name }}・{{ s.created_at|dt }}{% if s.deadline %}・<b>{{ s.deadline|date('ymd') }}締切</b>{% endif %}</div></div>
+  <div class="actions">
+    {% if manage or (s.results_public and rec and rec.responded_at) %}<a class="btn" href="/survey/{{ s.id }}/results">{{ icon('chart-no-axes-column') }}集計結果</a>{% endif %}
+  </div>
+</div>
+{% if s.description %}<div class="card mb-16"><div class="card-body prose">{{ s.description|text }}</div></div>{% endif %}
+{% if not rec %}
+  <div class="alert info">{{ icon('info') }}<span>あなたはこのアンケートの対象者ではありません（作成者として表示しています）。</span></div>
+{% elif closed %}
+  <div class="alert warning">{{ icon('clock') }}<span>このアンケートは締め切られました。{% if rec.responded_at %}（{{ rec.responded_at|dt }} に回答済み）{% endif %}</span></div>
+{% elif rec.responded_at and s.anonymous %}
+  <div class="alert success">{{ icon('circle-check') }}<span>{{ rec.responded_at|dt }} に回答済みです。匿名アンケートのため回答の修正はできません。</span></div>
+{% elif rec.responded_at %}
+  <div class="alert success">{{ icon('circle-check') }}<span>{{ rec.responded_at|dt }} に回答済みです。締切までは回答を修正できます。</span></div>
+{% endif %}
+{% set answers = mine.answers if mine else {} %}
+<form method="post" action="/survey/{{ s.id }}/answer" style="max-width:820px">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  {% for q in questions %}{% set a = answers.get(q.id|string) %}
+  <div class="q-card">
+    <h3>Q{{ loop.index }}. {{ q.text }}{% if q.required %}<span class="req">必須</span>{% endif %} <small class="muted" style="font-weight:400">{{ KINDS[q.kind] }}</small></h3>
+    {% if q.kind == 'single' %}<div class="q-options">{% for o in q.options %}<label class="check"><input type="radio" name="q{{ q.id }}" value="{{ o }}"{% if a == o %} checked{% endif %}{% if q.required %} required{% endif %}>{{ o }}</label>{% endfor %}</div>
+    {% elif q.kind == 'multi' %}<div class="q-options">{% for o in q.options %}<label class="check"><input type="checkbox" name="q{{ q.id }}" value="{{ o }}"{% if a and o in a %} checked{% endif %}>{{ o }}</label>{% endfor %}</div>
+    {% elif q.kind == 'scale' %}<div class="scale">{% for v in SCALE %}<label><input type="radio" name="q{{ q.id }}" value="{{ v }}"{% if a == v %} checked{% endif %}{% if q.required %} required{% endif %}><b>{{ v }}</b><small class="muted">{{ {'1':'不満','3':'普通','5':'満足'}.get(v, '') }}</small></label>{% endfor %}</div>
+    {% else %}<textarea class="textarea" name="q{{ q.id }}" style="min-height:80px"{% if q.required %} required{% endif %}>{{ a or '' }}</textarea>{% endif %}
+  </div>
+  {% endfor %}
+  {% if rec and not closed and not (rec.responded_at and s.anonymous) %}
+  <div class="form-actions"><button class="btn primary lg" type="submit">{{ icon('send') }}{{ '回答を修正する' if rec.responded_at else '回答する' }}</button></div>
+  {% endif %}
+</form>
+{% endblock %}

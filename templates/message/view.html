@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as mc with context %}
+{% block content %}
+<div class="crumbs"><a href="/message">メッセージ</a>{{ icon('chevron-right') }}{{ m.subject }}</div>
+<div class="page-head">
+  <div><h1>{% if m.important %}<span class="badge red">重要</span>{% endif %}{{ m.subject }}</h1><div class="sub">{{ thread|length }}件のやりとり</div></div>
+  <div class="actions">
+    {% set last = thread[-1] %}
+    <a class="btn primary" href="/message/new?reply={{ last.id }}">{{ icon('reply') }}返信</a>
+    <a class="btn" href="/message/new?reply={{ last.id }}&all=1">{{ icon('reply-all') }}全員に返信</a>
+    <a class="btn" href="/message/new?fwd={{ last.id }}">{{ icon('forward') }}転送</a>
+    {% if rec %}
+    <form method="post" action="/message/{{ m.id }}/unread"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn ghost" title="未読に戻す">{{ icon('mail') }}</button></form>
+    <button type="button" class="btn ghost" data-star="{{ m.id }}" title="スター">{{ icon('star', 'text-amber' if rec.starred else '') }}</button>
+    {% endif %}
+    <button type="button" class="btn ghost" data-action="print" title="印刷">{{ icon('printer') }}</button>
+    <form method="post" action="/message/bulk" data-confirm="このメッセージを削除しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="ids" value="{{ m.id }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="_back" value="/message"><button class="btn ghost danger" title="削除">{{ icon('trash-2') }}</button></form>
+  </div>
+</div>
+<div class="stack">
+{% for x in thread %}
+  {% set rs = recips.get(x.id, []) %}
+  {% set nread = rs|selectattr('read_at')|list|length %}
+  <article class="card"{% if x.id == m.id %} id="current"{% endif %}>
+    <div class="card-head" style="align-items:flex-start">
+      {{ mc.avatar(x.sender) }}
+      <div class="grow">
+        <b>{{ x.sender.name }}</b> <span class="muted small">{{ x.sender.department.name if x.sender.department else '' }}</span>
+        <div class="small muted">宛先：{% for r in rs[:6] %}{{ r.user.name }}{% if not loop.last %}、{% endif %}{% endfor %}{% if rs|length > 6 %} ほか{{ rs|length - 6 }}名{% endif %}</div>
+      </div>
+      <div class="right small muted">{{ x.created_at|dt('full') }}
+        {% if x.sender_id == user.id %}<br><details class="dropdown" style="display:inline-block"><summary class="link sm" style="list-style:none;cursor:pointer">既読 {{ nread }}/{{ rs|length }}</summary>
+          <div class="card" style="position:absolute;right:0;z-index:20;width:300px;max-height:320px;overflow:auto;text-align:left">
+            <div class="card-body small">
+              {% set unread = rs|rejectattr('read_at')|list %}
+              {% if unread %}<b class="text-amber">未読 {{ unread|length }}名</b><div class="mb-8">{% for r in unread %}{{ r.user.name }}{% if not loop.last %}、{% endif %}{% endfor %}</div>{% endif %}
+              <b class="text-green">既読 {{ nread }}名</b>
+              <div>{% for r in rs if r.read_at %}{{ r.user.name }}<span class="faint">（{{ r.read_at|dt }}）</span>{% if not loop.last %}、{% endif %}{% endfor %}</div>
+            </div></div></details>{% endif %}
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="prose">{{ x.body|text }}</div>
+      {% if files.get(x.id) %}<div class="mt-16">{{ mc.file_list(files.get(x.id)) }}</div>{% endif %}
+    </div>
+  </article>
+{% endfor %}
+</div>
+<form method="post" action="/message/send" class="card mt-16 no-print" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="parent" value="{{ thread[-1].id }}">
+  <input type="hidden" name="subject" value="{{ m.subject if m.subject.startswith('Re:') else 'Re: ' ~ m.subject }}">
+  {% if thread[-1].sender_id != user.id %}<input type="hidden" name="to" value="u:{{ thread[-1].sender_id }}">{% else %}{% for r in recips.get(thread[-1].id, []) %}<input type="hidden" name="to" value="u:{{ r.user_id }}">{% endfor %}{% endif %}
+  <div class="card-head"><h3>{{ icon('reply') }}クイック返信</h3><span class="muted small">{% if thread[-1].sender_id != user.id %}{{ thread[-1].sender.name }}さんへ{% else %}同じ宛先へ{% endif %}</span></div>
+  <div class="card-body"><textarea class="textarea" name="body" required placeholder="返信を入力…" style="min-height:90px"></textarea></div>
+  <div class="card-foot form-actions"><button class="btn primary" type="submit">{{ icon('send') }}送信</button><span class="muted small">全員に返信・添付ファイルは上の「全員に返信」から</span></div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/message.js?v={{ config.APP_VERSION }}"></script>{% endblock %}

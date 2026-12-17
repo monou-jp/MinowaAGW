@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block content_class %}wide{% endblock %}
+{% block content %}
+<div class="chat{{ ' in-room' if room }}" id="chat">
+  <aside class="chat-rooms">
+    <div class="head">
+      <div class="input-icon grow">{{ icon('search') }}<input class="input sm" id="room-q" placeholder="ルーム・相手を検索"></div>
+      <a class="btn sm primary" href="/chat/new" title="ルーム作成">{{ icon('plus', 'sm') }}</a>
+    </div>
+    <div class="head" style="padding-top:0;border:0"><button class="btn sm block" type="button" id="dm-btn">{{ icon('message-circle', 'sm') }}職員を選んで1対1チャット</button></div>
+    <div class="rooms" id="rooms">
+      {% for r in rooms %}
+      <a class="room{{ ' active' if room and room.id == r.id }}" href="/chat/{{ r.id }}" data-room="{{ r.id }}" data-key="{{ r.name }}">
+        {% if r.kind == 'dm' and r.partner %}{{ m.avatar_id(r.partner.id, r.partner.name) }}{% else %}<span class="room-ic">{{ icon('users') }}</span>{% endif %}
+        <span class="grow"><b>{{ r.name or '（名前なし）' }}</b><small>{% if r.last %}{{ r.last[1] }}：{{ r.last[0] }}{% else %}まだ投稿はありません{% endif %}</small></span>
+        <span class="right"><small class="muted">{{ r.at|dt if r.at else '' }}</small><br><em class="unread"{% if not r.unread or (room and room.id == r.id) %} hidden{% endif %}></em></span>
+      </a>
+      {% else %}<div class="empty sm">参加しているルームはありません</div>{% endfor %}
+    </div>
+  </aside>
+  <section class="chat-main">
+    {% if room %}
+    <div class="chat-head">
+      <a class="icon-btn only-mobile" href="/chat" aria-label="戻る">{{ icon('arrow-left') }}</a>
+      <div class="grow"><h2>{{ room_name or room.name }}</h2><small>{% if room.kind == 'dm' %}1対1{% else %}{{ members|length }}名{% endif %}{% if room.description %}・{{ room.description }}{% endif %}</small></div>
+      <span class="avatar-stack only-desktop">{% for x in members[:6] %}{{ m.avatar(x, 'xs') }}{% endfor %}</span>
+      {% if room.kind != 'dm' %}<a class="btn sm ghost" href="/chat/{{ room.id }}/settings">{{ icon('settings', 'sm') }}</a>{% endif %}
+    </div>
+    <div class="chat-log" id="log"></div>
+    <form class="chat-input" id="send">
+      <textarea class="textarea" id="body" placeholder="メッセージを入力（Enterで送信 / Shift+Enterで改行）" rows="1" maxlength="5000"></textarea>
+      <button class="btn primary" type="submit">{{ icon('send') }}</button>
+    </form>
+    {% else %}
+    <div class="empty" style="margin:auto">{{ icon('messages-square') }}左の一覧からルームを選ぶか、<br>新しいルームを作成してください。</div>
+    {% endif %}
+  </section>
+</div>
+<dialog class="modal" id="dm-dialog" style="width:560px">
+  <div class="modal-head"><h3>1対1チャットの相手</h3><button type="button" class="icon-btn" data-action="close-dialog">{{ icon('x') }}</button></div>
+  <div class="modal-body">{{ m.picker('dm', [], mode='single', placeholder='氏名・ふりがなで検索') }}</div>
+  <div class="modal-foot"><button class="btn primary" type="button" id="dm-go">開始</button></div>
+</dialog>
+<script type="application/json" id="page-data">{{ data|js }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/chat.js?v={{ config.APP_VERSION }}"></script>{% endblock %}

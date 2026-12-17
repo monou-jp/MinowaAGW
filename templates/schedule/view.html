@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="crumbs"><a href="/schedule?date={{ e.start|date('iso') }}">スケジュール</a>{{ icon('chevron-right') }}予定の詳細</div>
+<div class="page-head">
+  <div><h1><span class="badge cat-{{ e.category }}" style="background:var(--c);color:#fff">{{ EVENT_CATEGORIES.get(e.category, '') }}</span>{{ e.title }}{% if e.is_private %}{{ icon('lock') }}{% endif %}</h1>
+    <div class="sub">{% if e.all_day %}{{ e.start|date('ymd') }}{% if end_day != e.start.date() %} 〜 {{ end_day|date('ymd') }}{% endif %} 終日{% else %}{{ e.start|dt('full') }} 〜 {{ e.end|dt('full') if e.end.date() != e.start.date() else e.end|dt('hm') }}{% endif %}</div></div>
+  <div class="actions">
+    {% if can_edit %}
+    <a class="btn" href="/schedule/event/{{ e.id }}/edit">{{ icon('pencil') }}編集</a>
+    <a class="btn" href="/schedule/new?date={{ e.start|date('iso') }}&start={{ e.start|dt('hm') }}&end={{ e.end|dt('hm') }}" title="同じ日時で別の予定を作成">{{ icon('copy') }}複製</a>
+    <div class="dropdown" data-dropdown>
+      <button class="btn danger" type="button" data-dropdown-toggle>{{ icon('trash-2') }}削除</button>
+      <div class="dropdown-menu right">
+        <form method="post" action="/schedule/event/{{ e.id }}/delete" data-confirm="この予定を削除しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="scope" value="one"><button type="submit">この予定のみ削除</button></form>
+        {% if e.series_id %}
+        <form method="post" action="/schedule/event/{{ e.id }}/delete" data-confirm="この回以降の繰り返し予定を削除しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="scope" value="following"><button type="submit">この回以降を削除</button></form>
+        <form method="post" action="/schedule/event/{{ e.id }}/delete" data-confirm="繰り返し予定（{{ series_count }}件）をすべて削除しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="scope" value="series"><button type="submit" class="danger">繰り返しをすべて削除（{{ series_count }}件）</button></form>
+        {% endif %}
+      </div>
+    </div>
+    {% elif is_attendee %}
+    <form method="post" action="/schedule/event/{{ e.id }}/leave" data-confirm="この予定の参加者から外れますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn" type="submit">{{ icon('user-minus') }}参加をやめる</button></form>
+    {% endif %}
+  </div>
+</div>
+<div class="split">
+  <div class="card"><div class="card-body">
+    <dl class="kv">
+      <dt>日時</dt><dd>{% if e.all_day %}{{ e.start|date('ymd') }}{% if end_day != e.start.date() %} 〜 {{ end_day|date('ymd') }}{% endif %}（終日）{% else %}{{ e.start|dt('full') }} 〜 {{ e.end|dt('full') }}{% endif %}</dd>
+      {% if e.facility %}<dt>施設・備品</dt><dd><a href="/facility?date={{ e.start|date('iso') }}">{{ icon('door-open', 'sm') }} {{ e.facility.name }}</a>{% if e.facility.location %}<span class="muted small">（{{ e.facility.location }}）</span>{% endif %}</dd>{% endif %}
+      {% if e.location %}<dt>場所</dt><dd>{{ e.location }}</dd>{% endif %}
+      <dt>登録者</dt><dd>{{ e.owner.name }}<span class="muted small">　{{ e.created_at|dt }}</span></dd>
+      {% if e.series_id %}<dt>繰り返し</dt><dd>{{ {'daily':'毎日','weekdays':'平日毎日','weekly':'毎週','biweekly':'隔週','monthly':'毎月'}.get((e.repeat or {}).get('type'), 'あり') }}（全{{ series_count }}回）</dd>{% endif %}
+    </dl>
+    {% if e.description %}<div class="prose mt-16">{{ e.description|text }}</div>{% endif %}
+  </div></div>
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('users') }}参加者 {{ attendees|length }}名</h3></div>
+    <ul class="list" style="max-height:480px;overflow:auto">
+      {% for a in attendees %}<li><a class="list-item" href="/directory/{{ a.id }}">{{ m.avatar(a, 'sm') }}<span class="grow">{{ a.name }}<span class="meta">{{ a.department.name if a.department else '' }}</span></span></a></li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

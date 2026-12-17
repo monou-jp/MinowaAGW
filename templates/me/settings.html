@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-head"><div><h1>{{ icon('sliders-horizontal') }}個人設定</h1></div></div>
+<form method="post" class="card" style="max-width:720px">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <div class="card-head"><h2>連絡先</h2></div>
+  <div class="card-body">
+    <div class="form-grid cols-3">
+      <div class="field"><label>内線番号</label><input class="input" name="extension" value="{{ user.extension }}" maxlength="20"></div>
+      <div class="field"><label>院内PHS</label><input class="input" name="phs" value="{{ user.phs }}" maxlength="20"></div>
+      <div class="field"><label>メールアドレス</label><input class="input" type="email" name="email" value="{{ user.email }}"></div>
+    </div>
+    <div class="hint">氏名・所属・役職の変更はシステム管理者へ依頼してください。</div>
+  </div>
+  <div class="card-head"><h2>表示</h2></div>
+  <div class="card-body">
+    <div class="form-grid">
+      <div class="field"><label>スケジュールの初期表示</label>
+        <select class="select" name="schedule_view">
+          {% for k, v in [('week','週（自分）'),('group','週（部署・グループ）'),('month','月')] %}
+          <option value="{{ k }}"{% if (user.prefs or {}).get('schedule_view','week') == k %} selected{% endif %}>{{ v }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label>在席ボード・グループ週表示の初期部署</label>
+        <select class="select" name="home_dept"><option value="">自分の所属部署</option>
+          {% for d in depts %}<option value="{{ d.id }}"{% if (user.prefs or {}).get('home_dept') == d.id|string %} selected{% endif %}>{{ d.name }}</option>{% endfor %}
+        </select></div>
+    </div>
+  </div>
+  <div class="card-head"><h2>通知</h2></div>
+  <div class="card-body">
+    <label class="check"><input type="checkbox" name="mail_notify" value="1"{% if (user.prefs or {}).get('mail_notify') %} checked{% endif %}{% if not config.MAIL_ENABLED %} disabled{% endif %}>重要な通知をメールでも受け取る</label>
+    {% if not config.MAIL_ENABLED %}<div class="hint">メール送信が設定されていないため利用できません{% if config.DEMO_MODE %}（デモ環境では動作しません）{% endif %}。</div>{% endif %}
+  </div>
+  <div class="card-foot"><button class="btn primary" type="submit">保存</button></div>
+</form>
+{% endblock %}

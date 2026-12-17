@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block content_class %}wide{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ icon('door-open') }}施設・備品予約</h1><div class="sub">空いている時間帯をクリックすると、その時刻で予約を作成できます。</div></div>
+  <div class="actions"><a class="btn primary" href="/schedule/new?date={{ day|date('iso') }}">{{ icon('plus') }}予約する</a></div>
+</div>
+<div class="cal-toolbar">
+  <div class="btn-group">
+    <a class="btn sm" href="/facility?date={{ prev|date('iso') }}&cat={{ cat|urlencode }}">{{ icon('chevron-left', 'sm') }}</a>
+    <a class="btn sm" href="/facility?date={{ today|date('iso') }}&cat={{ cat|urlencode }}">今日</a>
+    <a class="btn sm" href="/facility?date={{ next|date('iso') }}&cat={{ cat|urlencode }}">{{ icon('chevron-right', 'sm') }}</a>
+  </div>
+  <h2>{{ day|date('ymd') }}{% if holiday %} <span class="badge red">{{ holiday }}</span>{% endif %}</h2>
+  <form class="inline" method="get"><input type="hidden" name="cat" value="{{ cat }}"><input type="date" class="input sm" name="date" value="{{ day|date('iso') }}" data-autosubmit style="width:150px"></form>
+  <div class="seg" style="margin-left:auto">
+    <a href="/facility?date={{ day|date('iso') }}" class="{{ 'active' if not cat }}">すべて</a>
+    {% for c in cats %}<a href="/facility?date={{ day|date('iso') }}&cat={{ c|urlencode }}" class="{{ 'active' if cat == c }}">{{ c }}</a>{% endfor %}
+  </div>
+</div>
+<div class="tl" id="tl" data-date="{{ day|date('iso') }}" data-start="{{ day_start }}" data-end="{{ day_end }}">
+  <div class="tl-grid" style="--hours:{{ hours|length }}">
+    <div class="tl-row tl-head"><div class="tl-label"><b>施設・備品</b></div>
+      <div class="tl-track">{% for h in hours %}<span class="tl-hour" style="left:{{ loop.index0 / hours|length * 100 }}%">{{ h }}:00</span>{% endfor %}</div></div>
+    {% set ns = namespace(cat='') %}
+    {% for f in facilities %}
+    <div class="tl-row">
+      <div class="tl-label"><b><a href="/facility/{{ f.id }}?date={{ day|date('iso') }}" style="color:inherit">{{ f.name }}</a></b><small>{{ f.category }}{% if f.location %}・{{ f.location }}{% endif %}{% if f.capacity %}・{{ f.capacity }}名{% endif %}</small></div>
+      <div class="tl-track" data-fid="{{ f.id }}">
+        {% if now_pos is not none %}<span class="tl-now" style="left:{{ now_pos }}%"></span>{% endif %}
+        {% for e in evs.get(f.id, []) %}{% set p = pos(e) %}
+        <a class="tl-ev{{ ' mine' if e.owner_id == user.id }}" href="/schedule/event/{{ e.id }}" style="left:{{ p[0] }}%;width:{{ p[1] }}%" title="{{ e.start|dt('hm') }}-{{ e.end|dt('hm') }} {{ e.title }}（{{ e.owner.name }}）">
+          {% if e.is_private and e.owner_id != user.id %}予約あり{% else %}{{ e.title }}{% endif %}<small>{{ e.start|dt('hm') }}-{{ e.end|dt('hm') }} {{ e.owner.name }}</small></a>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <div class="empty">施設・備品が登録されていません。{% if user.is_admin %}<a href="/admin/facilities">管理画面で登録</a>{% endif %}</div>
+    {% endfor %}
+  </div>
+</div>
+<div class="legend mt-8"><span><i style="background:var(--brand-100);border:1px solid #8cc3d6"></i>予約</span><span><i style="background:#d8f0e5;border:1px solid #86c9a8"></i>自分の予約</span><span><i style="background:var(--red);width:2px"></i>現在時刻</span></div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/facility.js?v={{ config.APP_VERSION }}"></script>{% endblock %}

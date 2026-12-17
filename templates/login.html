@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ログイン | {{ config.APP_NAME }}</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/app.css?v={{ config.APP_VERSION }}">
+</head>
+<body>
+{% if config.DEMO_MODE %}<div class="demo-bar">{{ icon('flask-conical') }} デモ環境です。下の「デモアカウント」からワンクリックでログインできます。</div>{% endif %}
+<div class="auth">
+  <section class="auth-hero">
+    <div class="brand-text" style="flex-direction:row;align-items:center;gap:12px">
+      <span class="brand-mark" style="background:rgba(255,255,255,.16)">{{ icon('hospital') }}</span>
+      <b style="font-size:18px">{{ config.APP_NAME }}</b>
+    </div>
+    <div>
+      <h1>院内の連絡・予定・申請を、<br>ひとつの画面に。</h1>
+      <p>通達の確認状況、在席・行き先、施設予約、休暇やインシデントの申請まで。<br>医療機関のための軽量グループウェアです。</p>
+      <ul>
+        <li>{{ icon('megaphone') }}確認必須の通達と既読管理</li>
+        <li>{{ icon('map-pin') }}在席・行き先ボード</li>
+        <li>{{ icon('stamp') }}申請・承認ワークフロー</li>
+        <li>{{ icon('calendar-days') }}部署の週間予定</li>
+        <li>{{ icon('folder-open') }}規程・マニュアル管理</li>
+        <li>{{ icon('clipboard-list') }}院内アンケート</li>
+      </ul>
+    </div>
+    <small style="opacity:.7">{{ config.ORG_NAME }}{% if config.SOURCE_URL %}　｜　<a href="{{ config.SOURCE_URL }}" target="_blank" rel="noopener" style="color:inherit">ソースコード（AGPL-3.0）</a>{% endif %}</small>
+  </section>
+  <section class="auth-panel">
+    <div class="auth-box">
+      <h2>ログイン</h2>
+      <p class="muted">職員IDまたは職員番号とパスワードを入力してください。</p>
+      {% if flash %}<div class="alert {{ flash.kind }}">{{ icon('info') }}<span>{{ flash.message }}</span></div>{% endif %}
+      {% if error %}<div class="alert danger">{{ icon('circle-alert') }}<span>{{ error }}</span></div>{% endif %}
+      <form method="post" action="/login" autocomplete="on">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <input type="hidden" name="next" value="{{ next or '' }}">
+        <div class="field">
+          <label for="login_id">職員ID / 職員番号</label>
+          <input class="input" id="login_id" name="login_id" value="{{ login_id or '' }}" required autofocus autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="password">パスワード</label>
+          <input class="input" id="password" type="password" name="password" required autocomplete="current-password">
+        </div>
+        <button class="btn primary lg block" type="submit">ログイン</button>
+      </form>
+      <p class="hint mt-16"><a href="/info">{{ icon('info', 'sm') }} 製品紹介</a>　パスワードを忘れた場合は、システム管理者（情報システム担当）へご連絡ください。</p>
+
+      {% if demo_users %}
+      <div class="demo-accounts">
+        <div class="head">デモアカウント（クリックでログイン）</div>
+        {% for u in demo_users %}
+        <form method="post" action="/demo-login">
+          <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="uid" value="{{ u.id }}">
+          <button type="submit"><span class="avatar sm" style="--h:{{ (u.id * 47) % 360 }}">{{ u.name[:1] }}</span>
+            <span><b>{{ u.name }}</b><small>{{ u.prefs.demo_label }}</small></span></button>
+        </form>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+</body>
+</html>

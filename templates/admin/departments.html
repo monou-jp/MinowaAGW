@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% macro rows(pid, depth) -%}
+  {% for d in children.get(pid, []) %}
+  <tr class="{{ 'muted' if not d.is_active }}">
+    <td style="padding-left:{{ 12 + depth * 20 }}px">{{ icon('corner-down-right' if depth else 'building-2', 'sm faint') }} <b>{{ d.name }}</b>{% if not d.is_active %} <span class="badge">無効</span>{% endif %}</td>
+    <td class="small">{% if d.manager_id and managers.get(d.manager_id) %}{{ managers[d.manager_id].name }}{% else %}<span class="text-amber">未設定</span>{% endif %}</td>
+    <td class="num small">{{ counts.get(d.id, 0) }}</td>
+    <td class="num small muted">{{ d.sort }}</td>
+    <td class="shrink"><a class="btn sm ghost" href="?edit={{ d.id }}">{{ icon('pencil', 'sm') }}</a></td>
+  </tr>
+  {{ rows(d.id, depth + 1) }}
+  {% endfor %}
+{%- endmacro %}
+{% block content %}
+<div class="page-head"><div><h1>{{ icon('settings') }}システム管理</h1></div></div>
+{% include 'admin/_nav.html' %}
+<div class="split">
+  <div class="card"><div class="table-wrap"><table class="table compact">
+    <thead><tr><th>部署</th><th>責任者（承認者）</th><th class="num">人数</th><th class="num">順</th><th></th></tr></thead>
+    <tbody>{{ rows(None, 0) }}</tbody></table></div></div>
+  <form method="post" action="/admin/departments/save" class="card sticky-side">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+    <div class="card-head"><h3>{{ '部署の編集' if edit else '部署の追加' }}</h3>{% if edit %}<div class="actions"><a class="btn sm ghost" href="/admin/departments">新規</a></div>{% endif %}</div>
+    <div class="card-body">
+      <div class="field"><label>部署名<span class="req">必須</span></label><input class="input" name="name" value="{{ edit.name if edit else '' }}" required></div>
+      <div class="field"><label>ふりがな</label><input class="input" name="kana" value="{{ edit.kana if edit else '' }}"></div>
+      <div class="field"><label>上位部署</label><select class="select" name="parent"><option value="">（最上位）</option>{% for d in depts if not edit or d.id != edit.id %}<option value="{{ d.id }}"{% if edit and edit.parent_id == d.id %} selected{% endif %}>{{ '　' if d.parent_id else '' }}{{ d.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label>責任者（所属長）</label>{{ m.picker('manager', ['u:' ~ edit.manager_id] if edit and edit.manager_id else [], mode='single', placeholder='氏名で検索') }}<div class="hint">申請の「所属長」承認者になります。</div></div>
+      <div class="form-grid"><div class="field"><label>表示順</label><input class="input" name="sort" value="{{ edit.sort if edit else 0 }}"></div>
+        <div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" name="is_active" value="1"{% if not edit or edit.is_active %} checked{% endif %}>有効</label></div></div>
+    </div>
+    <div class="card-foot form-actions"><button class="btn primary">保存</button>{% if edit %}<span class="spacer"></span><button class="btn sm danger" form="del-dept">削除</button>{% endif %}</div>
+  </form>
+  {% if edit %}<form id="del-dept" method="post" action="/admin/departments/{{ edit.id }}/delete" data-confirm="部署「{{ edit.name }}」を削除しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"></form>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="crumbs"><a href="/facility?date={{ base|date('iso') }}">施設・備品予約</a>{{ icon('chevron-right') }}{{ f.name }}</div>
+<div class="page-head">
+  <div><h1>{{ icon('door-open') }}{{ f.name }}</h1><div class="sub">{{ f.category }}{% if f.location %}・{{ f.location }}{% endif %}{% if f.capacity %}・定員{{ f.capacity }}名{% endif %}</div></div>
+  <div class="actions"><a class="btn primary" href="/schedule/new?facility={{ f.id }}&date={{ base|date('iso') }}">{{ icon('plus') }}この施設を予約</a></div>
+</div>
+{% if f.description %}<div class="card mb-16"><div class="card-body prose">{{ f.description|text }}</div></div>{% endif %}
+<div class="cal-toolbar">
+  <div class="btn-group"><a class="btn sm" href="?date={{ prev|date('iso') }}">{{ icon('chevron-left', 'sm') }}</a><a class="btn sm" href="?date={{ today|date('iso') }}">今週</a><a class="btn sm" href="?date={{ next|date('iso') }}">{{ icon('chevron-right', 'sm') }}</a></div>
+  <h2>{{ days[0]|date }} 〜 {{ days[-1]|date }}</h2>
+</div>
+<div class="card"><table class="table">
+  {% for d in days %}{% set hol = holiday_name(d) %}
+  <tr{% if d == today %} style="background:#f2f9fc"{% endif %}>
+    <th class="shrink" style="background:none;position:static;color:{{ 'var(--red)' if d.weekday() == 6 or hol else ('var(--blue)' if d.weekday() == 5 else 'inherit') }}">{{ d|date }}{% if hol %}<br><small>{{ hol }}</small>{% endif %}</th>
+    <td>{% for e in by_day[d] %}<a class="badge brand" href="/schedule/event/{{ e.id }}" style="margin:2px">{{ e.start|dt('hm') }}-{{ e.end|dt('hm') }} {% if e.is_private and e.owner_id != user.id %}予約あり{% else %}{{ e.title }}{% endif %}（{{ e.owner.name }}）</a>{% else %}<span class="faint small">予約なし</span>{% endfor %}</td>
+    <td class="shrink"><a class="btn sm ghost" href="/schedule/new?facility={{ f.id }}&date={{ d|date('iso') }}">{{ icon('plus', 'sm') }}</a></td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

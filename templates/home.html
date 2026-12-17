@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% macro ev_row(e) -%}
+<li><a class="list-item" href="/schedule/event/{{ e.id }}">
+  <span class="time-col">{% if e.all_day %}終日{% else %}{{ e.start|dt('hm') }}<br><small class="muted">〜{{ e.end|dt('hm') }}</small>{% endif %}</span>
+  <span class="grow"><span class="title"><span class="badge outline cat-{{ e.category }}" style="color:var(--c);border-color:var(--c)">{{ EVENT_CATEGORIES.get(e.category, '') }}</span> {{ e.title }}</span>
+    <span class="meta">{% if e.location %}{{ icon('map-pin', 'sm') }}{{ e.location }}{% endif %}{% if e.owner_id != user.id %}<span>{{ icon('user', 'sm') }}{{ e.owner.name }}</span>{% endif %}</span></span>
+</a></li>
+{%- endmacro %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ greet }}、{{ user.name }}さん</h1>
+    <div class="sub">{{ today|date('ymd') }}{% if holiday %}　<span class="badge red">{{ holiday }}</span>{% endif %}</div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/schedule/new">{{ icon('calendar-plus') }}予定を追加</a>
+    <a class="btn" href="/message/new">{{ icon('send') }}メッセージ</a>
+    <a class="btn primary" href="/workflow/new">{{ icon('stamp') }}申請する</a>
+  </div>
+</div>
+
+{% if must_confirm %}
+<div class="alert warning">{{ icon('megaphone') }}<span>確認が必要な通達が <b>{{ badges.get('confirm', 0) }}件</b> あります。内容を確認し「確認しました」を押してください。</span><a class="btn sm" href="/notice?tab=confirm">確認する</a></div>
+{% endif %}
+
+<div class="grid cols-4 mb-16">
+  <a class="card stat" href="/notice?tab=confirm"><span class="ic tone-red">{{ icon('badge-check', 'lg') }}</span><span><span class="num">{{ badges.get('confirm', 0) }}</span><span class="lbl">未確認の通達</span></span></a>
+  <a class="card stat" href="/workflow?tab=todo"><span class="ic tone-amber">{{ icon('stamp', 'lg') }}</span><span><span class="num">{{ badges.get('wf', 0) }}</span><span class="lbl">あなたの承認待ち</span></span></a>
+  <a class="card stat" href="/message"><span class="ic tone-brand">{{ icon('mail', 'lg') }}</span><span><span class="num">{{ badges.get('msg', 0) }}</span><span class="lbl">未読メッセージ</span></span></a>
+  <a class="card stat" href="/survey"><span class="ic tone-violet">{{ icon('clipboard-list', 'lg') }}</span><span><span class="num">{{ badges.get('survey', 0) }}</span><span class="lbl">回答待ちアンケート</span></span></a>
+</div>
+
+<div class="split">
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><h2>{{ icon('calendar-days') }}今日の予定</h2><div class="actions"><a class="btn sm ghost" href="/schedule">週表示へ{{ icon('chevron-right', 'sm') }}</a></div></div>
+      {% if today_events %}<ul class="list">{% for e in today_events %}{{ ev_row(e) }}{% endfor %}</ul>
+      {% else %}<div class="empty sm">今日の予定はありません</div>{% endif %}
+      <div class="card-foot"><b>明日</b>
+        {% if tomorrow_events %}<ul class="list mt-8" style="margin:6px -16px -10px">{% for e in tomorrow_events %}{{ ev_row(e) }}{% endfor %}</ul>
+        {% else %}<span class="muted">　予定はありません</span>{% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>{{ icon('megaphone') }}通達・回覧</h2><div class="actions"><a class="btn sm ghost" href="/notice">すべて{{ icon('chevron-right', 'sm') }}</a></div></div>
+      {% if notices %}
+      <ul class="list">
+        {% for n in notices %}{% set r = n.noticerecipient %}
+        <li><a class="list-item{% if not r.read_at %} unread{% endif %}" href="/notice/{{ n.id }}">
+          <span class="grow">
+            <span class="title">{% if n.pinned %}{{ icon('pin', 'sm') }} {% endif %}{% if n.priority == 'high' %}<span class="badge red">重要</span> {% endif %}{{ n.title }}</span>
+            <span class="meta"><span class="badge">{{ n.category }}</span><span>{{ n.created_at|dt }}</span>
+              {% if n.require_confirm %}{% if r.confirmed_at %}<span class="badge green">{{ icon('check', 'sm') }}確認済</span>{% else %}<span class="badge red">要確認{% if n.due_date %}・{{ n.due_date|date }}まで{% endif %}</span>{% endif %}{% endif %}
+            </span>
+          </span>
+        </a></li>
+        {% endfor %}
+      </ul>
+      {% else %}{{ m.empty('通達はありません', 'megaphone') }}{% endif %}
+    </section>
+  </div>
+
+  <div class="stack">
+    {% if approvals %}
+    <section class="card">
+      <div class="card-head"><h3>{{ icon('stamp') }}承認待ち</h3><div class="actions"><a class="btn sm ghost" href="/workflow?tab=todo">一覧</a></div></div>
+      <ul class="list">
+        {% for s in approvals %}
+        <li><a class="list-item" href="/workflow/{{ s.request.id }}">{{ m.avatar(s.request.applicant, 'sm') }}
+          <span class="grow"><span class="title">{{ s.request.title }}</span><span class="meta">{{ s.request.applicant.name }}・{{ s.request.created_at|ago }}</span></span></a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <div class="card-head"><h3>{{ icon('mail') }}未読メッセージ</h3><div class="actions"><a class="btn sm ghost" href="/message">受信箱</a></div></div>
+      {% if messages %}
+      <ul class="list">
+        {% for msg in messages %}
+        <li><a class="list-item unread" href="/message/{{ msg.id }}">{{ m.avatar(msg.sender, 'sm') }}
+          <span class="grow"><span class="title">{% if msg.important %}<span class="badge red">重要</span> {% endif %}{{ msg.subject }}</span><span class="meta">{{ msg.sender.name }}・{{ msg.created_at|ago }}</span></span></a></li>
+        {% endfor %}
+      </ul>
+      {% else %}<div class="empty sm">未読メッセージはありません</div>{% endif %}
+    </section>
+
+    {% if surveys %}
+    <section class="card">
+      <div class="card-head"><h3>{{ icon('clipboard-list') }}回答待ちアンケート</h3></div>
+      <ul class="list">
+        {% for s in surveys %}
+        <li><a class="list-item" href="/survey/{{ s.id }}"><span class="grow"><span class="title">{{ s.title }}</span>
+          <span class="meta">{% if s.deadline %}締切 {{ s.deadline|date }}{% endif %}{% if s.anonymous %}<span class="badge">匿名</span>{% endif %}</span></span></a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <div class="card-head"><h3>{{ icon('file-check') }}自分の申請</h3><div class="actions"><a class="btn sm ghost" href="/workflow?tab=mine">一覧</a></div></div>
+      {% if my_requests %}
+      <ul class="list">
+        {% for r in my_requests %}
+        <li><a class="list-item" href="/workflow/{{ r.id }}"><span class="grow"><span class="title">{{ r.title }}</span><span class="meta">{{ r.updated_at|ago }}</span></span>{{ m.status_badge(r.status) }}</a></li>
+        {% endfor %}
+      </ul>
+      {% else %}<div class="empty sm">申請はありません</div>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

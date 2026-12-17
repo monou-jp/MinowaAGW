@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ icon('settings') }}システム管理</h1></div>
+  <div class="actions">
+    <a class="btn" href="/admin/users/export.csv">{{ icon('download') }}CSV出力</a>
+    <a class="btn" href="/admin/users/import">{{ icon('upload') }}CSV一括登録</a>
+    <a class="btn primary" href="/admin/users/new">{{ icon('user-plus') }}職員を登録</a>
+  </div>
+</div>
+{% include 'admin/_nav.html' %}
+<div class="card">
+  <div class="toolbar">
+    <div class="seg">{% for k, v in [('active','有効'),('inactive','無効・退職'),('admin','管理者'),('all','すべて')] %}<a href="?status={{ k }}" class="{{ 'active' if status == k }}">{{ v }}</a>{% endfor %}</div>
+    <div class="input-icon grow">{{ icon('search') }}<input class="input sm" data-filter-table="#user-table" placeholder="氏名・ふりがな・ID・部署・職員番号で絞り込み" autofocus></div>
+    <span class="muted small" data-filter-count="#user-table">{{ users|length }}名</span>
+  </div>
+  <div class="table-wrap"><table class="table compact" id="user-table">
+    <thead><tr><th>氏名</th><th>職員ID</th><th class="hide-sm">職員番号</th><th>部署</th><th class="hide-sm">役職・職種</th><th class="hide-sm">最終ログイン</th><th></th></tr></thead>
+    <tbody>
+    {% for u in users %}
+    <tr data-text="{{ u.name }} {{ u.kana }} {{ u.login_id }} {{ u.employee_no }} {{ u.department.name if u.department_id else '' }} {{ u.job_title }}">
+      <td><a class="flex gap-8 row-link" href="/admin/users/{{ u.id }}">{{ m.avatar(u, 'xs') }}<b>{{ u.name }}</b></a>{% if u.role == 'admin' %} <span class="badge violet">管理者</span>{% endif %}{% if not u.is_active %} <span class="badge">無効</span>{% endif %}{% if u.locked_until and u.locked_until > now %} <span class="badge red">ロック中</span>{% endif %}</td>
+      <td class="tnum small">{{ u.login_id }}</td><td class="hide-sm tnum small">{{ u.employee_no }}</td>
+      <td class="small">{{ u.department.name if u.department_id else '—' }}</td>
+      <td class="hide-sm small">{{ u.position.name if u.position_id else '' }}{{ '・' if u.position_id and u.job_title }}{{ u.job_title }}</td>
+      <td class="hide-sm small muted nowrap">{{ u.last_login|dt if u.last_login else '未ログイン' }}</td>
+      <td class="shrink"><a class="btn sm ghost" href="/admin/users/{{ u.id }}">{{ icon('pencil', 'sm') }}</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

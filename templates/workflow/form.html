@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% from 'workflow/_field.html' import wf_field %}
+{% block content %}
+<div class="crumbs"><a href="/workflow">申請・承認</a>{{ icon('chevron-right') }}<a href="/workflow/new">申請書を選ぶ</a>{{ icon('chevron-right') }}{{ t.name }}</div>
+<div class="page-head"><div><h1>{{ icon('file-pen-line') }}{{ t.name }}{% if req %}（再申請）{% endif %}</h1><div class="sub">{{ t.description }}</div></div></div>
+{% for err in errors or [] %}<div class="alert danger">{{ icon('circle-alert') }}<span>{{ err }}</span></div>{% endfor %}
+<form method="post" action="/workflow/submit/{{ t.id }}" enctype="multipart/form-data" class="split">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">{% if req %}<input type="hidden" name="request_id" value="{{ req.id }}">{% endif %}
+  <div class="card"><div class="card-body">
+    <div class="form-grid">{% for fd in t.fields %}{{ wf_field(fd, data.get(fd.key, '')) }}{% endfor %}</div>
+    {{ m.upload_field('添付資料（見積書など）') }}
+    {% if files %}<div class="field"><label>添付済み</label>{{ m.file_list(files) }}</div>{% endif %}
+  </div>
+  <div class="card-foot form-actions"><button class="btn primary" type="submit" data-confirm="申請します。よろしいですか？">{{ icon('send') }}申請する</button><a class="btn ghost" href="/workflow">キャンセル</a></div></div>
+  <div class="card sticky-side">
+    <div class="card-head"><h3>{{ icon('route') }}承認経路</h3></div>
+    <div class="card-body">
+      <div class="list">
+        <div class="list-item" style="padding:6px 0">{{ m.avatar(user, 'sm') }}<span class="grow"><b>{{ user.name }}</b><span class="meta">申請者</span></span></div>
+        {% for label, u, s in resolved %}
+        <div class="list-item" style="padding:6px 0">
+          {% if s.type == 'choose' %}
+            <span class="grow"><span class="small bold">{{ label or ('承認者' ~ loop.index) }}{% if not s.optional %}<span class="req">必須</span>{% endif %}</span>
+              {{ m.picker('approver_' ~ loop.index0, ['u:' ~ chosen.get(loop.index0)] if chosen.get(loop.index0) else [], mode='single', placeholder='承認者を検索') }}</span>
+          {% elif u %}{{ m.avatar(u, 'sm') }}<span class="grow"><b>{{ u.name }}</b><span class="meta">{{ label }}{% if u.id == user.id %}（本人のためスキップ）{% endif %}</span></span>
+          {% else %}<span class="room-ic">{{ icon('user-x') }}</span><span class="grow"><span class="muted">{{ label }}：該当者なし（スキップ）</span></span>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <div class="hint mt-8">所属部署の責任者は、管理画面の「部署」で設定されています。</div>
+    </div>
+  </div>
+</form>
+{% endblock %}

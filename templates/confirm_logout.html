@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card" style="max-width:420px;margin:40px auto"><div class="card-body center">
+  <p>ログアウトしますか？</p>
+  <form method="post" action="/logout"><input type="hidden" name="_csrf" value="{{ csrf }}">
+    <button class="btn primary" type="submit">{{ icon('log-out') }}ログアウト</button></form>
+</div></div>
+{% endblock %}

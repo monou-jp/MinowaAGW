@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-head"><div><h1>{{ icon('settings') }}システム管理</h1></div></div>
+{% include 'admin/_nav.html' %}
+<div class="grid cols-4 mb-16">
+  <a class="card stat" href="/admin/users"><span class="ic tone-brand">{{ icon('users', 'lg') }}</span><span><span class="num">{{ stats.users }}</span><span class="lbl">有効な職員（無効 {{ stats.inactive }}）</span></span></a>
+  <div class="card stat"><span class="ic tone-green">{{ icon('activity', 'lg') }}</span><span><span class="num">{{ active7 }}</span><span class="lbl">7日以内にログイン</span></span></div>
+  <a class="card stat" href="/admin/departments"><span class="ic tone-violet">{{ icon('building-2', 'lg') }}</span><span><span class="num">{{ stats.depts }}</span><span class="lbl">部署</span></span></a>
+  <a class="card stat" href="/admin/groups"><span class="ic tone-amber">{{ icon('users-round', 'lg') }}</span><span><span class="num">{{ stats.groups }}</span><span class="lbl">グループ・委員会</span></span></a>
+</div>
+<div class="split">
+  <div class="stack">
+    {% if no_manager or locked %}
+    <div class="card"><div class="card-head"><h3>{{ icon('triangle-alert') }}確認が必要な項目</h3></div><div class="card-body">
+      {% if no_manager %}<p><b>責任者が未設定の部署（{{ no_manager|length }}）</b>：申請の承認者が決まりません。<br>{% for d in no_manager %}<a href="/admin/departments?edit={{ d.id }}" class="badge amber">{{ d.name }}</a> {% endfor %}</p>{% endif %}
+      {% if locked %}<p class="mb-0"><b>ロック中の職員</b>：{% for u in locked %}<a href="/admin/users/{{ u.id }}" class="badge red">{{ u.name }}</a> {% endfor %}</p>{% endif %}
+    </div></div>
+    {% endif %}
+    <div class="card"><div class="card-head"><h3>{{ icon('scroll-text') }}最近の操作</h3><div class="actions"><a class="btn sm ghost" href="/admin/audit">すべて</a></div></div>
+      <table class="table compact">{% for a in recent %}<tr><td class="nowrap small muted">{{ a.created_at|dt }}</td><td class="small">{{ a.user.name if a.user else '—' }}</td><td class="small">{{ a.action }}</td><td class="small muted ellipsis" style="max-width:280px">{{ a.detail or a.target }}</td></tr>{% endfor %}</table></div>
+  </div>
+  <div class="stack">
+    <div class="card"><div class="card-head"><h3>{{ icon('server') }}システム情報</h3></div><div class="card-body">
+      <dl class="kv">
+        <dt>バージョン</dt><dd>{{ config.APP_VERSION }}</dd>
+        <dt>ライセンス</dt><dd>AGPL-3.0-or-later{% if config.SOURCE_URL %}（<a href="{{ config.SOURCE_URL }}" target="_blank" rel="noopener">ソースコード</a>）{% endif %}</dd>
+        <dt>動作モード</dt><dd>{% if config.DEMO_MODE %}<span class="badge amber">デモ</span>{% endif %}{{ 'CGI' if config.IS_CGI else 'WSGI（常駐）' }}</dd>
+        <dt>データベース</dt><dd>{{ db_size|filesize }}（{{ config.DB_JOURNAL_MODE }}）</dd>
+        <dt>ファイル添付</dt><dd>{{ '有効（' ~ config.UPLOAD_MAX_MB ~ 'MBまで）' if config.UPLOAD_ENABLED else '無効' }}</dd>
+        <dt>メール通知</dt><dd>{{ '有効' if config.MAIL_ENABLED else '未設定' }}</dd>
+        <dt>更新確認間隔</dt><dd>{{ config.POLL_SECONDS }}秒（チャット {{ config.CHAT_POLL_SECONDS }}秒）</dd>
+        <dt>データ件数</dt><dd class="small">通達 {{ stats.notices }}／メッセージ {{ stats.messages }}／予定 {{ stats.events }}／文書 {{ stats.docs }}／申請 {{ stats.wf }}／チャット {{ stats.chat }}</dd>
+      </dl>
+      <p class="hint mt-8">設定は data/settings.ini で変更します（README参照）。</p>
+    </div></div>
+    {% if config.DEMO_MODE %}
+    <div class="card"><div class="card-head"><h3>{{ icon('flask-conical') }}デモ</h3></div><div class="card-body">
+      <p class="small">次回の自動リセット：{{ next_reset|dt('full') if next_reset else '—' }}</p>
+      <form method="post" action="/admin/demo-reset" data-confirm="デモデータを今すぐ初期状態に戻しますか？（全員ログアウトされます）"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn danger sm">{{ icon('rotate-ccw', 'sm') }}今すぐリセット</button></form>
+    </div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

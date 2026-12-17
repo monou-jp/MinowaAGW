@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% macro tree(pid, depth) -%}
+  {% for f in children.get(pid, []) %}
+  <li><a href="/docs?folder={{ f.id }}" class="{{ 'active' if folder and folder.id == f.id }}" style="padding-left:{{ 8 + depth * 14 }}px">{{ icon('folder-open' if folder and folder.id == f.id else 'folder') }}<span class="grow">{{ f.name }}</span>{% if f.view_tokens %}{{ icon('lock', 'sm faint') }}{% endif %}<small class="faint">{{ counts.get(f.id, 0) }}</small></a>
+    {% if children.get(f.id) %}<ul>{{ tree(f.id, depth + 1) }}</ul>{% endif %}</li>
+  {% endfor %}
+{%- endmacro %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ icon('folder-open') }}文書管理</h1><div class="sub">規程・マニュアル・各種様式を最新版で共有します。</div></div>
+  <div class="actions">
+    {% if user.is_admin %}<a class="btn" href="/docs/folder/new{{ '?parent=' ~ folder.id if folder else '' }}">{{ icon('folder-plus') }}フォルダ作成</a>{% endif %}
+    {% if folder and can_edit %}<a class="btn primary" href="/docs/new?folder={{ folder.id }}">{{ icon('upload') }}文書を登録</a>{% endif %}
+  </div>
+</div>
+<div class="split left">
+  <div class="card sticky-side"><div class="card-body" style="padding:8px">
+    <form method="get" class="mb-8"><div class="input-icon">{{ icon('search') }}<input class="input sm" name="q" value="{{ q }}" placeholder="文書名・タグで検索"></div></form>
+    <ul class="tree"><li><a href="/docs" class="{{ 'active' if not folder and not q }}">{{ icon('clock') }}最近更新された文書</a></li>{{ tree(None, 0) }}</ul>
+  </div></div>
+  <div class="card">
+    <div class="card-head">
+      <h2>{% if q %}「{{ q }}」の検索結果{% elif folder %}<span class="crumbs" style="margin:0">{% for p in crumbs %}<a href="/docs?folder={{ p.id }}">{{ p.name }}</a>{% if not loop.last %}{{ icon('chevron-right') }}{% endif %}{% endfor %}</span>{% else %}最近更新された文書{% endif %}</h2>
+      {% if folder and user.is_admin %}<div class="actions"><a class="btn sm ghost" href="/docs/folder/{{ folder.id }}/edit">{{ icon('settings', 'sm') }}フォルダ設定</a></div>{% endif %}
+    </div>
+    {% if folder and folder.description %}<div class="card-body small muted" style="padding-bottom:0">{{ folder.description }}</div>{% endif %}
+    {% if subfolders and not q %}
+    <div class="card-body" style="display:flex;gap:8px;flex-wrap:wrap">{% for sf in subfolders %}<a class="btn sm" href="/docs?folder={{ sf.id }}">{{ icon('folder') }}{{ sf.name }}</a>{% endfor %}</div>
+    {% endif %}
+    {% if docs %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>文書名</th>{% if not folder or q %}<th class="hide-sm">フォルダ</th>{% endif %}<th class="shrink">版</th><th class="hide-sm">更新</th><th class="shrink"></th></tr></thead>
+      <tbody>
+      {% for d in docs %}
+      <tr>
+        <td><a class="row-link flex gap-8" href="/docs/{{ d.id }}">{{ icon('file-text', 'text-blue' if d.file and d.file.mime == 'application/pdf' else '') }}<span><span class="cell-title">{{ d.title }}</span>
+          {% if d.tags %}<span class="cell-sub" style="display:block">{% for t in d.tags.split(',') if t.strip() %}<span class="badge outline">{{ t.strip() }}</span> {% endfor %}</span>{% endif %}</span></a></td>
+        {% if not folder or q %}<td class="hide-sm small muted">{{ byid[d.folder_id].name if d.folder_id in byid else '' }}</td>{% endif %}
+        <td class="tnum small">{{ '第' ~ d.version ~ '版' if d.version else '—' }}</td>
+        <td class="hide-sm small nowrap">{{ d.updated_at|dt }}<br><span class="muted">{{ d.updated_by.name if d.updated_by else '' }}</span></td>
+        <td class="shrink">{% if d.file %}<a class="btn sm" href="/files/{{ d.file.id }}/{{ d.file.orig_name|urlencode }}">{{ icon('download', 'sm') }}<span class="hide-sm">{{ d.file.size|filesize }}</span></a>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}{{ m.empty('文書はありません' if folder or not q else '該当する文書はありません', 'file-text') }}{% endif %}
+  </div>
+</div>
+{% endblock %}

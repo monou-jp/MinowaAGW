@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="crumbs"><a href="/schedule">スケジュール</a>{{ icon('chevron-right') }}{{ title }}</div>
+<div class="page-head"><div><h1>{{ icon('calendar-plus') }}{{ title }}</h1></div></div>
+{% for err in errors or [] %}<div class="alert danger">{{ icon('circle-alert') }}<span>{{ err }}</span></div>{% endfor %}
+<form method="post" action="/schedule/save" class="split" id="ev-form">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  {% if e %}<input type="hidden" name="id" value="{{ e.id }}">{% endif %}
+  <input type="hidden" name="_back" value="{{ request.query.get('back', '') }}">
+  <div class="card"><div class="card-body">
+    {% if warnings %}<div class="alert warning">{{ icon('triangle-alert') }}<span>{% for w in warnings %}{{ w }}<br>{% endfor %}このまま登録する場合は「重複を承知で登録」を押してください。</span></div>{% endif %}
+    <div class="form-grid">
+      <div class="field span-2"><label>件名<span class="req">必須</span></label><input class="input" name="title" value="{{ f.title }}" required maxlength="120" placeholder="例：病棟カンファレンス" autofocus></div>
+      <div class="field"><label>種類</label>
+        <div class="seg" style="flex-wrap:wrap">{% for k, v in EVENT_CATEGORIES.items() %}<label><input type="radio" name="category" value="{{ k }}"{% if f.category == k %} checked{% endif %}><span class="cat-{{ k }}"><i class="dot" style="background:var(--c)"></i> {{ v }}</span></label>{% endfor %}</div></div>
+      <div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" name="all_day" value="1" id="all_day"{% if f.all_day %} checked{% endif %}>終日</label>
+        <label class="check"><input type="checkbox" name="is_private" value="1"{% if f.is_private %} checked{% endif %}>{{ icon('lock', 'sm') }}非公開（他の人には「予定あり」と表示）</label></div>
+      <div class="field"><label>開始<span class="req">必須</span></label><div class="inline"><input type="date" class="input" name="d1" value="{{ f.d1 }}" required style="width:170px"><input type="time" class="input timefield" name="t1" value="{{ f.t1 }}" step="300" style="width:120px"></div></div>
+      <div class="field"><label>終了<span class="req">必須</span></label><div class="inline"><input type="date" class="input" name="d2" value="{{ f.d2 }}" required style="width:170px"><input type="time" class="input timefield" name="t2" value="{{ f.t2 }}" step="300" style="width:120px"></div>
+        <div class="inline mt-8 timefield" id="dur-btns">{% for mins, lbl in [(30,'30分'),(60,'1時間'),(90,'1.5時間'),(120,'2時間')] %}<button type="button" class="btn sm ghost" data-dur="{{ mins }}">{{ lbl }}</button>{% endfor %}</div></div>
+      {% if not e %}
+      <div class="field"><label>繰り返し</label><select class="select" name="repeat" id="repeat">
+        {% for k, v in [('none','しない'),('daily','毎日'),('weekdays','平日（月〜金）'),('weekly','毎週'),('biweekly','隔週'),('monthly','毎月（同じ日）')] %}<option value="{{ k }}"{% if f.repeat == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+      <div class="field" id="until-field"><label>繰り返しの終了日</label><input type="date" class="input" name="until" value="{{ f.until }}"><div class="hint">最大1年・200回まで</div></div>
+      {% endif %}
+      <div class="field span-2"><label>参加者</label>{{ m.picker('attendees', tokens, allow_all=False) }}
+        <div class="hint">部署・グループを選ぶと、その時点の所属者全員の予定に登録されます。<button type="button" class="link sm" id="find-free">{{ icon('search', 'sm') }}全員の空き時間を探す</button></div>
+        <div id="free-result" class="mt-8"></div></div>
+      <div class="field"><label>施設・備品の予約</label><select class="select" name="facility_id">
+        <option value="">予約しない</option>
+        {% set ns = namespace(cat='') %}
+        {% for fac in facilities %}{% if fac.category != ns.cat %}{% if ns.cat %}</optgroup>{% endif %}<optgroup label="{{ fac.category }}">{% set ns.cat = fac.category %}{% endif %}
+        <option value="{{ fac.id }}"{% if f.facility_id == fac.id %} selected{% endif %}>{{ fac.name }}{% if fac.capacity %}（{{ fac.capacity }}名）{% endif %}</option>{% endfor %}{% if ns.cat %}</optgroup>{% endif %}
+      </select><div class="hint">同じ時間帯に予約済みの場合は登録できません。<a href="/facility?date={{ f.d1 }}" target="_blank">空き状況を見る</a></div></div>
+      <div class="field"><label>場所（施設以外）</label><input class="input" name="location" value="{{ f.location }}" maxlength="120" placeholder="例：3階西病棟 カンファレンスルーム"></div>
+      <div class="field span-2"><label>メモ・議題</label><textarea class="textarea" name="description" maxlength="5000">{{ f.description }}</textarea></div>
+    </div>
+  </div>
+  <div class="card-foot form-actions">
+    {% if warnings %}<button class="btn primary" type="submit" name="force" value="1">重複を承知で登録</button><button class="btn" type="submit">再チェック</button>
+    {% else %}<button class="btn primary" type="submit">{{ icon('check') }}{{ '更新する' if e else '登録する' }}</button>{% endif %}
+    <a class="btn ghost" href="{{ '/schedule/event/' ~ e.id if e else '/schedule' }}">キャンセル</a>
+  </div></div>
+  <div class="card sticky-side">
+    <div class="card-head"><h3>{{ icon('lightbulb') }}ヒント</h3></div>
+    <div class="card-body small muted">
+      <p>参加者の欄では、氏名の一部・ふりがな・部署名・職員番号で検索できます。</p>
+      <p>「一覧から選ぶ」では部署ツリーから複数の職員をまとめて選べます。</p>
+      <p>会議室などの施設を選ぶと、同時に施設予約も行われます。</p>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/schedule.js?v={{ config.APP_VERSION }}"></script>{% endblock %}

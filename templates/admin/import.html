@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="crumbs"><a href="/admin/users">職員管理</a>{{ icon('chevron-right') }}CSV一括登録</div>
+<div class="page-head"><div><h1>{{ icon('upload') }}職員の一括登録・更新（CSV）</h1></div></div>
+{% if results is defined %}
+<div class="alert {{ 'info' if dry else 'success' }}">{{ icon('info') }}<span>{% if dry %}【確認のみ・保存していません】{% endif %}新規 {{ created }}名・更新 {{ updated }}名・エラー {{ results|selectattr(1, 'equalto', 'error')|list|length }}件</span></div>
+{% if temps %}<div class="card mb-16"><div class="card-head"><h3>{{ icon('key-round') }}初期パスワード（この画面を閉じると再表示できません）</h3><div class="actions"><button class="btn sm" data-action="print">印刷</button></div></div>
+  <table class="table compact"><tr><th>職員ID</th><th>氏名</th><th>初期パスワード</th></tr>{% for t in temps %}<tr><td>{{ t[0] }}</td><td>{{ t[1] }}</td><td class="tnum"><code>{{ t[2] }}</code></td></tr>{% endfor %}</table></div>{% endif %}
+<div class="card mb-16"><div class="table-wrap" style="max-height:360px"><table class="table compact">{% for n, kind, msg in results %}<tr><td class="shrink muted">{{ n }}行目</td><td class="shrink"><span class="badge {{ {'new':'green','update':'brand','error':'red'}[kind] }}">{{ {'new':'新規','update':'更新','error':'エラー'}[kind] }}</span></td><td>{{ msg }}</td></tr>{% endfor %}</table></div></div>
+{% endif %}
+<div class="split">
+  <form method="post" enctype="multipart/form-data" class="card">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <div class="card-body">
+      <div class="field"><label>CSVファイル</label><input type="file" name="csv" accept=".csv,text/csv" class="input" style="padding:6px" required>
+        <div class="hint">UTF-8 / Shift_JIS（Excelで保存したCSV）どちらでも読み込めます。</div></div>
+      <label class="check"><input type="checkbox" name="dry" value="1" checked>確認のみ（保存しない）</label>
+    </div>
+    <div class="card-foot form-actions"><button class="btn primary">読み込む</button><a class="btn ghost" href="/admin/users/export.csv">現在の職員をCSVで出力（ひな形）</a></div>
+  </form>
+  <div class="card"><div class="card-head"><h3>{{ icon('info') }}CSVの形式</h3></div><div class="card-body small">
+    <p>1行目に見出しを入れてください。使える列：</p>
+    <p>{% for c in cols %}<span class="badge outline">{{ c }}</span> {% endfor %}</p>
+    <ul style="padding-left:18px;margin:0">
+      <li>「職員ID」が一致する職員は<b>更新</b>、ない場合は<b>新規登録</b>します。</li>
+      <li>「部署」は部署管理に登録済みの名称と一致させてください。</li>
+      <li>「役職」が未登録の場合は自動で追加します。</li>
+      <li>「有効」に 0 を入れると退職扱い（ログイン不可）になります。</li>
+      <li>新規登録時「初期パスワード」が空欄なら自動生成します。</li>
+    </ul>
+  </div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="crumbs"><a href="/admin/workflow">申請書の設定</a>{{ icon('chevron-right') }}{{ t.name if t else '新規' }}</div>
+<div class="page-head"><div><h1>{{ icon('stamp') }}{{ t.name if t else '申請書を追加' }}</h1></div>{% if t %}<div class="actions"><a class="btn" href="/workflow/new/{{ t.id }}" target="_blank">{{ icon('eye') }}申請画面を確認</a></div>{% endif %}</div>
+<form method="post" action="/admin/workflow/save" id="wf-form">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">{% if t %}<input type="hidden" name="id" value="{{ t.id }}">{% endif %}
+  <input type="hidden" name="fields_json" id="fields_json"><input type="hidden" name="route_json" id="route_json">
+  <div class="split">
+    <div class="stack">
+      <div class="card"><div class="card-body"><div class="form-grid">
+        <div class="field"><label>申請書名<span class="req">必須</span></label><input class="input" name="name" value="{{ t.name if t else '' }}" required></div>
+        <div class="field"><label>分類</label><input class="input" name="category" value="{{ t.category if t else '一般' }}" list="wcats"><datalist id="wcats"><option value="勤務"><option value="購買"><option value="医療安全"><option value="一般"></datalist></div>
+        <div class="field span-2"><label>説明</label><input class="input" name="description" value="{{ t.description if t else '' }}"></div>
+        <div class="field"><label>表示順</label><input class="input" name="sort" value="{{ t.sort if t else 0 }}"></div>
+        <div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" name="is_active" value="1"{% if not t or t.is_active %} checked{% endif %}>利用可能</label></div>
+      </div></div></div>
+      <div class="card"><div class="card-head"><h3>{{ icon('list') }}入力項目</h3><div class="actions"><button type="button" class="btn sm" id="add-field">{{ icon('plus', 'sm') }}項目を追加</button></div></div>
+        <div class="card-body" id="fields"></div></div>
+    </div>
+    <div class="stack">
+      <div class="card"><div class="card-head"><h3>{{ icon('route') }}承認経路</h3><div class="actions"><button type="button" class="btn sm" id="add-step">{{ icon('plus', 'sm') }}追加</button></div></div>
+        <div class="card-body" id="route"></div>
+        <div class="card-foot small muted">承認者がいない・申請者本人・前の段と同じ人の段は自動でスキップされます。</div></div>
+      <div class="card"><div class="card-foot form-actions"><button class="btn primary">保存</button><a class="btn ghost" href="/admin/workflow">キャンセル</a></div></div>
+    </div>
+  </div>
+</form>
+<script type="application/json" id="page-data">{{ data|js }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/admin.js?v={{ config.APP_VERSION }}"></script>{% endblock %}

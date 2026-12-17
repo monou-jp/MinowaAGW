@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="crumbs"><a href="/workflow">申請・承認</a>{{ icon('chevron-right') }}No.{{ req.id }}</div>
+<div class="page-head">
+  <div><h1>{{ req.title }} {{ m.status_badge(req.status) }}</h1><div class="sub">No.{{ req.id }}・{{ t.name }}・申請 {{ req.created_at|dt('full') }}{% if req.finished_at %}・完了 {{ req.finished_at|dt('full') }}{% endif %}</div></div>
+  <div class="actions">
+    <button class="btn ghost" data-action="print" type="button">{{ icon('printer') }}印刷</button>
+    {% if req.applicant_id == user.id %}
+      <a class="btn" href="/workflow/new/{{ t.id }}?copy={{ req.id }}">{{ icon('copy') }}複製して申請</a>
+      {% if req.status in ('returned', 'withdrawn') %}<a class="btn primary" href="/workflow/{{ req.id }}/edit">{{ icon('pencil') }}修正して再申請</a>{% endif %}
+      {% if req.status in ('pending', 'returned') %}<form method="post" action="/workflow/{{ req.id }}/withdraw" data-confirm="申請を取り下げますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn danger">{{ icon('undo-2') }}取下げ</button></form>{% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mb-16"><div class="card-body">
+  <div class="steps">
+    <div class="step done"><span class="ic">{{ icon('user', 'sm') }}</span><b>{{ req.applicant.name }}</b><small>申請</small></div>
+    {% for s in steps %}
+    <div class="step {{ 'done' if s.status == 'approved' else ('current' if s.status == 'pending' else ('ng' if s.status in ('rejected', 'returned') else '')) }}">
+      <span class="ic">{{ icon({'approved':'check','pending':'hourglass','rejected':'x','returned':'undo-2','skipped':'minus'}.get(s.status, 'circle'), 'sm') }}</span>
+      <b>{{ s.approver.name }}</b><small>{{ s.label }}・{{ {'approved':'承認','pending':'承認待ち','rejected':'却下','returned':'差戻し','skipped':'—','waiting':'未着手'}.get(s.status) }}{% if s.acted_at %}<br>{{ s.acted_at|dt }}{% endif %}</small>
+    </div>
+    {% endfor %}
+  </div>
+</div></div>
+
+<div class="split">
+  <div class="stack">
+    <div class="card"><div class="card-head"><h3>{{ icon('file-text') }}申請内容</h3></div>
+      <div class="card-body"><dl class="kv">
+        <dt>申請者</dt><dd>{{ req.applicant.name }}<span class="muted small">（{{ req.applicant.department.name if req.applicant.department else '' }}・職員番号 {{ req.applicant.employee_no }}）</span></dd>
+        {% for fd in t.fields %}<dt>{{ fd.label }}</dt><dd>{{ (req.data or {}).get(fd.key, '')|text or '—' }}</dd>{% endfor %}
+      </dl>
+      {% if files %}<div class="mt-16">{{ m.file_list(files) }}</div>{% endif %}
+      </div></div>
+    {% if steps|selectattr('comment')|list %}
+    <div class="card"><div class="card-head"><h3>{{ icon('message-square') }}承認者コメント</h3></div><div class="card-body">
+      {% for s in steps if s.comment %}<div class="comment">{{ m.avatar(s.approver, 'sm') }}<div class="grow"><div class="who"><b>{{ s.approver.name }}</b>{{ s.acted_at|dt }}　{{ {'approved':'承認','rejected':'却下','returned':'差戻し'}.get(s.status, '') }}</div><div>{{ s.comment|text }}</div></div></div>{% endfor %}
+    </div></div>
+    {% endif %}
+  </div>
+  <div>
+    {% if my_step %}
+    <form method="post" action="/workflow/{{ req.id }}/act" class="card sticky-side no-print">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <div class="card-head"><h3>{{ icon('stamp') }}あなたの承認（{{ my_step.label or '承認者' }}）</h3></div>
+      <div class="card-body">
+        <div class="field"><label>コメント</label><textarea class="textarea" name="comment" style="min-height:90px" placeholder="却下・差戻しの場合は理由を入力してください"></textarea></div>
+        <div class="grid" style="grid-template-columns:1fr 1fr;gap:8px">
+          <button class="btn success" name="action" value="approve" style="grid-column:span 2">{{ icon('check') }}承認する</button>
+          <button class="btn" name="action" value="return">{{ icon('undo-2') }}差戻し</button>
+          <button class="btn danger" name="action" value="reject" data-confirm-btn="却下しますか？">{{ icon('x') }}却下</button>
+        </div>
+        {% if badges.get('wf', 0) > 1 %}<label class="check mt-16 small"><input type="checkbox" name="next" value="1" checked>処理後、次の承認待ちを開く</label>{% endif %}
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

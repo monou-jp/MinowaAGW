@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% from 'schedule/_ev.html' import ev with context %}
+{% import '_macros.html' as m with context %}
+{% block content_class %}wide{% endblock %}
+{% block content %}
+{% include 'schedule/_toolbar.html' %}
+<div class="card mb-16"><div class="toolbar">
+  <form class="inline" method="get" action="/schedule" id="g-form">
+    <input type="hidden" name="view" value="group"><input type="hidden" name="date" value="{{ base|date('iso') }}">
+    <select class="select sm" name="dept" data-autosubmit style="max-width:240px">
+      <option value="">部署を選択…</option>
+      {% for d in depts %}<option value="{{ d.id }}"{% if d.id == dept_id and not group_id and not uids %} selected{% endif %}>{{ d.name }}</option>{% endfor %}
+    </select>
+    <select class="select sm" name="g" data-autosubmit style="max-width:220px">
+      <option value="">グループを選択…</option>
+      {% for g in groups %}<option value="{{ g.id }}"{% if g.id == group_id %} selected{% endif %}>{{ '★ ' if g.owner_id else '' }}{{ g.name }}</option>{% endfor %}
+    </select>
+  </form>
+  <span class="muted small">表示中：<b>{{ label }}</b>（{{ rows|length }}名）{% if truncated %}　<span class="text-red">先頭{{ rows|length }}名のみ表示</span>{% endif %}</span>
+  <div class="grow"></div>
+  <div class="input-icon" style="width:240px">{{ icon('search') }}<input class="input sm" id="g-filter" placeholder="表示中の職員を絞り込み"></div>
+  <button class="btn sm" type="button" id="g-pick">{{ icon('user-plus', 'sm') }}職員を指定して表示</button>
+</div></div>
+
+<div class="gweek-wrap">
+<table class="gweek">
+  <thead><tr><th class="who">職員</th>
+    {% for d in days %}{% set hol = holiday_name(d) %}<th class="{{ 'today' if d == today }}"><span class="{{ 'text-red' if d.weekday() == 6 or hol }}{{ 'text-blue' if d.weekday() == 5 }}" style="{% if d.weekday() == 5 %}color:var(--blue){% endif %}">{{ d|date }}</span>{% if hol %}<br><small class="text-red">{{ hol }}</small>{% endif %}</th>{% endfor %}
+  </tr></thead>
+  <tbody>
+  {% for person, by_day in rows %}
+  <tr data-key="{{ person.name }} {{ person.kana }} {{ person.job_title }}">
+    <th class="who"><a class="who-cell" href="/directory/{{ person.id }}" style="color:inherit;text-decoration:none">{{ m.avatar(person, 'sm') }}<span class="grow"><b>{{ person.name }}</b><small>{{ person.position.name if person.position else '' }}{{ '・' if person.position and person.job_title }}{{ person.job_title }}</small></span><i class="dot st-{{ person.p_status }}" title="{{ presence_label(person.p_status) }}"></i></a></th>
+    {% for d in days %}
+    <td class="{{ 'today' if d == today }}">{% for e in by_day[d] %}{{ ev(e, d) }}{% endfor %}
+      <a class="add" href="/schedule/new?date={{ d|date('iso') }}&u=u:{{ person.id }}" title="{{ person.name }}さんの予定を追加">{{ icon('plus', 'sm') }}</a></td>
+    {% endfor %}
+  </tr>
+  {% else %}
+  <tr><td colspan="8">{{ m.empty('表示する職員がいません。部署またはグループを選択してください。', 'users') }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<dialog class="modal" id="g-dialog" style="width:640px">
+  <div class="modal-head"><h3>職員を指定して表示</h3><button type="button" class="icon-btn" data-action="close-dialog">{{ icon('x') }}</button></div>
+  <div class="modal-body">{{ m.picker('show', uid_tokens, allow_all=False) }}</div>
+  <div class="modal-foot"><button class="btn" type="button" data-action="close-dialog">閉じる</button><button class="btn primary" type="button" id="g-show">表示</button></div>
+</dialog>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/schedule.js?v={{ config.APP_VERSION }}"></script>{% endblock %}

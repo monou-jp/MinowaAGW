@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="crumbs"><a href="/notice">通達・回覧</a>{{ icon('chevron-right') }}{{ n.category }}</div>
+<div class="page-head">
+  <div><h1>{% if n.priority == 'high' %}<span class="badge red">重要</span>{% endif %}{{ n.title }}</h1>
+    <div class="sub">{{ n.author.name }}（{{ n.author.department.name if n.author.department else '' }}）・{{ n.created_at|dt('full') }}{% if n.updated_at > n.created_at %}　<span class="faint">更新 {{ n.updated_at|dt }}</span>{% endif %}</div></div>
+  <div class="actions">
+    <button class="btn ghost" data-action="print" type="button">{{ icon('printer') }}印刷</button>
+    {% if manage %}
+    <a class="btn" href="/notice/{{ n.id }}/edit">{{ icon('pencil') }}編集</a>
+    <form method="post" action="/notice/{{ n.id }}/delete" data-confirm="この通達を削除しますか？確認記録も削除されます。"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn danger">{{ icon('trash-2') }}削除</button></form>
+    {% endif %}
+  </div>
+</div>
+
+{% if n.require_confirm and rec %}
+  {% if rec.confirmed_at %}
+  <div class="alert success">{{ icon('badge-check') }}<span>{{ rec.confirmed_at|dt('full') }} に確認済みです。</span></div>
+  {% else %}
+  <div class="alert warning" style="align-items:center">{{ icon('badge-check') }}<span>この通達は<b>確認必須</b>です{% if n.due_date %}（期限：{{ n.due_date|date('ymd') }}{% if n.due_date < today %} <b class="text-red">期限を過ぎています</b>{% endif %}）{% endif %}。内容を確認したら右のボタンを押してください。</span>
+    <form method="post" action="/notice/{{ n.id }}/confirm" class="inline"><input type="hidden" name="_csrf" value="{{ csrf }}">
+      <button class="btn success" type="submit">{{ icon('check') }}確認しました</button>
+      {% if badges.get('confirm', 0) > 1 %}<button class="btn sm" type="submit" name="next" value="1" title="確認して次の未確認通達へ">確認して次へ{{ icon('chevron-right', 'sm') }}</button>{% endif %}
+    </form></div>
+  {% endif %}
+{% endif %}
+
+<div class="split">
+  <div class="stack">
+    <article class="card"><div class="card-body">
+      <div class="prose">{{ n.body|text }}</div>
+      {% if files %}<div class="mt-16">{{ m.file_list(files) }}</div>{% endif %}
+    </div></article>
+
+    {% if n.allow_comments %}
+    <section class="card" id="comments">
+      <div class="card-head"><h3>{{ icon('message-square') }}コメント {{ comments|length }}</h3></div>
+      <div class="card-body">
+        {% for c in comments %}
+        <div class="comment">{{ m.avatar(c.user, 'sm') }}<div class="grow"><div class="who"><b>{{ c.user.name }}</b>{{ c.created_at|dt }}
+          {% if c.user_id == user.id or user.is_admin %}<form method="post" action="/notice/{{ n.id }}/comment/{{ c.id }}/delete" style="display:inline" data-confirm="コメントを削除しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="link sm">削除</button></form>{% endif %}</div>
+          <div>{{ c.body|text }}</div></div></div>
+        {% else %}<div class="muted small">コメントはまだありません。質問や補足があれば書き込めます。</div>{% endfor %}
+        <form method="post" action="/notice/{{ n.id }}/comment" class="mt-16 inline no-print" style="align-items:flex-end"><input type="hidden" name="_csrf" value="{{ csrf }}">
+          <textarea class="textarea grow" name="body" required placeholder="コメントを入力" style="min-height:44px;height:44px"></textarea><button class="btn">送信</button></form>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('chart-no-axes-column') }}{{ '確認状況' if n.require_confirm else '閲覧状況' }}</h3></div>
+      <div class="card-body">
+        {% set done = nconf if n.require_confirm else nread %}
+        <div class="flex" style="justify-content:space-between"><span class="muted small">宛先：{{ n.target_label }}</span><b class="tnum">{{ done }} / {{ total }}名</b></div>
+        <div class="progress {{ 'green' if done == total else 'amber' }} mt-8"><i style="width:{{ (done / total * 100) if total else 0 }}%"></i></div>
+        {% if n.require_confirm %}<div class="small muted mt-8">既読 {{ nread }}名 / 確認済 {{ nconf }}名</div>{% endif %}
+        {% if n.due_date %}<div class="small mt-8">期限：{{ n.due_date|date('ymd') }}</div>{% endif %}
+      </div>
+    </div>
+    {% if status %}
+    <div class="card" id="status">
+      <div class="card-head"><h3>{{ icon('building-2') }}部署別</h3>
+        <div class="actions"><a class="btn sm ghost" href="/notice/{{ n.id }}/status.csv" title="CSVで保存">{{ icon('download', 'sm') }}CSV</a></div></div>
+      <div style="max-height:520px;overflow:auto">
+        <table class="table compact">
+          {% for d in status.depts %}
+          <tr><td><details><summary style="cursor:pointer">{{ d.name }}</summary>
+            {% if d.pending %}<div class="small mt-8"><span class="text-red">未{{ '確認' if n.require_confirm else '読' }}：</span>{% for r in d.pending %}<a href="/directory/{{ r.user.id }}">{{ r.user.name }}</a>{% if not loop.last %}、{% endif %}{% endfor %}</div>{% else %}<div class="small text-green mt-8">全員完了</div>{% endif %}
+          </details></td>
+          <td class="shrink num {{ 'text-green' if d.done == d.total else '' }}">{{ d.done }}/{{ d.total }}</td></tr>
+          {% endfor %}
+        </table>
+      </div>
+      {% if done < total %}
+      <div class="card-foot"><form method="post" action="/notice/{{ n.id }}/remind" data-confirm="未{{ '確認' if n.require_confirm else '読' }}の{{ total - done }}名に再通知しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}">
+        <button class="btn sm block">{{ icon('bell-ring', 'sm') }}未{{ '確認' if n.require_confirm else '読' }}の{{ total - done }}名に再通知</button></form></div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

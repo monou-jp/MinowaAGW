@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ icon('map-pin') }}在席・行き先</h1><div class="sub">右上の在席ボタンから自分の状況を変更できます。表示は自動で更新されます。</div></div>
+  <div class="actions">
+    <div class="seg"><button type="button" class="active" data-layout="card">{{ icon('layout-grid', 'sm') }}カード</button><button type="button" data-layout="table">{{ icon('list', 'sm') }}一覧</button></div>
+  </div>
+</div>
+<div class="card mb-16">
+  <div class="toolbar">
+    <select class="select sm" id="p-dept" style="max-width:260px"></select>
+    <label class="check small"><input type="checkbox" id="p-deep" checked>配下の部署も含む</label>
+    <div class="input-icon grow">{{ icon('search') }}<input class="input sm" id="p-q" placeholder="氏名・ふりがな・行き先・内線で絞り込み"></div>
+    <span class="muted small" id="p-updated"></span>
+  </div>
+  <div class="toolbar"><div class="p-summary" id="p-summary"></div></div>
+</div>
+<div id="p-board" class="pboard"><div class="empty">読み込み中…</div></div>
+<script type="application/json" id="page-data">{{ data|js }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/presence.js?v={{ config.APP_VERSION }}"></script>{% endblock %}

@@ -1,0 +1,41 @@
+; Minowa AGW 設定ファイル
+; data/settings.ini にコピーして編集してください（環境変数 AGW_設定名 でも上書きできます）
+
+[app]
+; 画面に表示する組織名
+org_name = サンプル総合病院
+; 秘密鍵（署名用）は data/secret.key に自動生成されます。複数台で共有する場合のみ secret_key = で固定してください。
+; デモモード（公開デモ用。定期リセット・アップロード無効・デモアカウント表示）
+demo_mode = false
+demo_reset_minutes = 60
+; HTTPSで運用する場合は true（Cookie に Secure 属性を付与）
+secure_cookie = false
+; 無操作でログアウトするまでの時間
+session_hours = 12
+login_max_failures = 5
+login_lock_minutes = 15
+password_min_length = 8
+; 添付ファイルの上限(MB)
+upload_max_mb = 20
+; 未読件数の確認間隔（秒）。CGIでは 120 以上を推奨
+poll_seconds = 45
+chat_poll_seconds = 4
+; 共有サーバ等で WAL が使えない場合は DELETE
+db_journal_mode = WAL
+; メール本文に載せるURL（例: https://agw.example-hospital.local）
+base_url =
+; ソースコードの公開先URL（AGPL 第13条）。画面のフッター・メニューにリンクとして表示されます。
+; 本ソフトを改変して院内などで運用する場合は、改変後のソースを公開している URL に変更してください。
+source_url = https://github.com/monou-jp/MinowaAGW
+; リバースプロキシ（nginx 等）の背後で運用し、操作ログに本来のクライアントIPを記録したい場合のみ true。
+; プロキシを経由せず直接公開している場合は false のままにしてください（X-Forwarded-For は偽装できます）。
+trust_proxy = false
+
+[mail]
+; 設定すると scripts/send_notifications.py で通知メールを送信できます
+smtp_host =
+smtp_port = 587
+smtp_user =
+smtp_password =
+smtp_from =
+smtp_starttls = true

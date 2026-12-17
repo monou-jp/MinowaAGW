@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="crumbs"><a href="/survey">アンケート</a>{{ icon('chevron-right') }}<a href="/survey/{{ s.id }}">{{ s.title }}</a>{{ icon('chevron-right') }}集計</div>
+<div class="page-head">
+  <div><h1>{{ icon('chart-no-axes-column') }}{{ s.title }}{% if closed %} <span class="badge">終了</span>{% endif %}</h1>
+    <div class="sub">回答 {{ s.response_count }} / {{ s.recipient_count }}名（{{ (s.response_count / s.recipient_count * 100)|round|int if s.recipient_count else 0 }}%）{% if s.anonymous %}・匿名{% endif %}</div></div>
+  {% if manage %}<div class="actions">
+    <a class="btn" href="/survey/{{ s.id }}/results.csv">{{ icon('download') }}CSV</a>
+    <button class="btn ghost" data-action="print" type="button">{{ icon('printer') }}</button>
+    {% if not closed %}
+      <form method="post" action="/survey/{{ s.id }}/remind" data-confirm="未回答者に再通知しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn">{{ icon('bell-ring') }}未回答者に再通知</button></form>
+      <form method="post" action="/survey/{{ s.id }}/close" data-confirm="締め切りますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn">{{ icon('lock') }}締め切る</button></form>
+    {% else %}<form method="post" action="/survey/{{ s.id }}/reopen"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn">{{ icon('lock-open') }}再開</button></form>{% endif %}
+    <form method="post" action="/survey/{{ s.id }}/delete" data-confirm="アンケートと全回答を削除しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn danger">{{ icon('trash-2') }}</button></form>
+  </div>{% endif %}
+</div>
+<div class="split">
+  <div>
+  {% for it in res %}
+  <div class="q-card">
+    <h3>Q{{ loop.index }}. {{ it.q.text }} <small class="muted" style="font-weight:400">{{ KINDS[it.q.kind] }}・回答{{ it.n }}件{% if it.avg is defined %}・平均 <b>{{ '%.2f'|format(it.avg) }}</b>{% endif %}</small></h3>
+    {% if it.counts is defined %}
+      {% for o, c in it.counts %}
+      <div class="bar-row"><span class="ellipsis">{{ o }}</span><div class="progress"><i style="width:{{ (c / it.max * 100) if it.max else 0 }}%"></i></div><span class="num">{{ c }}（{{ (c / it.n * 100)|round|int if it.n else 0 }}%）</span></div>
+      {% endfor %}
+    {% else %}
+      <div style="max-height:320px;overflow:auto">{% for who, t in it.texts %}<div class="comment"><div class="grow">{% if who %}<div class="who"><b>{{ who }}</b></div>{% endif %}{{ t|text }}</div></div>{% else %}<div class="muted small">回答はありません</div>{% endfor %}</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+  </div>
+  {% if manage %}
+  <div class="stack">
+    <div class="card"><div class="card-head"><h3>{{ icon('building-2') }}部署別の回答率</h3></div>
+      <div style="max-height:360px;overflow:auto"><table class="table compact">{% for name, v in by_dept %}<tr><td class="small">{{ name }}</td><td style="width:90px"><div class="progress {{ 'green' if v[0] == v[1] else 'amber' }}"><i style="width:{{ v[1] / v[0] * 100 }}%"></i></div></td><td class="num small">{{ v[1] }}/{{ v[0] }}</td></tr>{% endfor %}</table></div></div>
+    <div class="card"><div class="card-head"><h3>{{ icon('user-x') }}未回答 {{ pending|length }}名</h3></div>
+      <div class="card-body small" style="max-height:300px;overflow:auto">{% for p in pending %}{{ p.name }}{% if not loop.last %}、{% endif %}{% else %}<span class="text-green">全員回答済みです</span>{% endfor %}</div></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf" content="{{ csrf }}">
+<meta name="dir-version" content="{{ dir_version }}">
+{% if user %}<meta name="me" content="{{ user.id }}">{% endif %}
+<meta name="asset-v" content="{{ config.APP_VERSION }}">
+<meta name="poll" content="{{ config.POLL_SECONDS }}">
+<title>{% block title %}{{ title or '' }}{% endblock %} | {{ config.APP_NAME }}</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/app.css?v={{ config.APP_VERSION }}">
+{% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% if config.DEMO_MODE %}
+<div class="demo-bar">{{ icon('flask-conical') }} デモ環境です。データは{{ config.DEMO_RESET_MINUTES }}分ごとに初期状態へ戻ります。ファイル添付・メール送信は動作しません。</div>
+{% endif %}
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="/">
+      <span class="brand-mark">{{ icon('hospital') }}</span>
+      <span class="brand-text"><b>{{ config.APP_NAME }}</b><small>{{ config.ORG_NAME }}</small></span>
+    </a>
+    {% set b = badges or {} %}
+    {% macro nav(href, ic, label, key='', count=0, urgent=False) -%}
+      <a href="{{ href }}" class="nav-item{% if (href == '/' and path == '/') or (href != '/' and path.startswith(href)) %} active{% endif %}">
+        {{ icon(ic) }}<span>{{ label }}</span>
+        {% if key %}<em class="nav-badge{% if urgent %} urgent{% endif %}" data-badge="{{ key }}"{% if not count %} hidden{% endif %}>{{ count }}</em>{% endif %}
+      </a>
+    {%- endmacro %}
+    <nav class="nav">
+      {{ nav('/', 'house', 'ホーム') }}
+      <div class="nav-head">予定・設備</div>
+      {{ nav('/schedule', 'calendar-days', 'スケジュール') }}
+      {{ nav('/facility', 'door-open', '施設・備品予約') }}
+      {{ nav('/presence', 'map-pin', '在席・行き先') }}
+      <div class="nav-head">連絡</div>
+      {{ nav('/notice', 'megaphone', '通達・回覧', 'notice', b.get('notice')) }}
+      {{ nav('/message', 'mail', 'メッセージ', 'msg', b.get('msg')) }}
+      {{ nav('/chat', 'messages-square', 'チャット', 'chat', b.get('chat')) }}
+      <div class="nav-head">業務</div>
+      {{ nav('/workflow', 'stamp', '申請・承認', 'wf', b.get('wf'), urgent=True) }}
+      {{ nav('/docs', 'folder-open', '文書管理') }}
+      {{ nav('/survey', 'clipboard-list', 'アンケート', 'survey', b.get('survey')) }}
+      {{ nav('/directory', 'contact', '職員名簿') }}
+      {% if user and user.is_admin %}
+      <div class="nav-head">管理</div>
+      {{ nav('/admin', 'settings', 'システム管理') }}
+      {% endif %}
+    </nav>
+    <div class="sidebar-foot">v{{ config.APP_VERSION }}</div>
+  </aside>
+  <div class="sidebar-backdrop" data-action="close-sidebar"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn only-mobile" data-action="toggle-sidebar" aria-label="メニュー">{{ icon('menu') }}</button>
+      <button class="search-trigger" data-action="palette" type="button">
+        {{ icon('search') }}<span>職員・機能を検索</span><kbd>/</kbd>
+      </button>
+      <div class="topbar-right">
+        <div class="dropdown" data-dropdown>
+          <button class="presence-chip" data-dropdown-toggle type="button" id="my-presence" data-status="{{ user.p_status }}">
+            <i class="dot st-{{ user.p_status }}"></i><span class="lbl">{{ presence_label(user.p_status) }}</span>{{ icon('chevron-down', 'sm') }}
+          </button>
+          <div class="dropdown-menu right presence-menu">
+            <div class="dropdown-head">自分の在席状況</div>
+            <div class="presence-grid">
+              {% for k, v in presence_statuses %}
+              <button type="button" class="presence-opt" data-set-presence="{{ k }}"><i class="dot st-{{ k }}"></i>{{ v }}</button>
+              {% endfor %}
+            </div>
+            <div class="presence-extra">
+              <input type="text" class="input sm" id="presence-note" placeholder="行き先・用件（例：3階病棟）" value="{{ user.p_note }}" maxlength="60">
+              <input type="text" class="input sm" id="presence-until" placeholder="戻り（例：15:00）" value="{{ user.p_until }}" maxlength="20">
+              <button type="button" class="btn sm primary" data-action="save-presence-note">保存</button>
+            </div>
+          </div>
+        </div>
+        <div class="dropdown" data-dropdown>
+          <button class="icon-btn" data-dropdown-toggle data-action="load-notifications" type="button" aria-label="通知">
+            {{ icon('bell') }}<em class="dot-badge" data-badge="notif"{% if not b.get('notif') %} hidden{% endif %}>{{ b.get('notif') }}</em>
+          </button>
+          <div class="dropdown-menu right notif-menu">
+            <div class="dropdown-head">通知 <button type="button" class="link sm" data-action="read-all-notifications">すべて既読</button></div>
+            <div id="notif-list" class="notif-list"><div class="empty sm">読み込み中…</div></div>
+            <a class="dropdown-foot" href="/notifications">通知をすべて見る</a>
+          </div>
+        </div>
+        <div class="dropdown" data-dropdown>
+          <button class="user-chip" data-dropdown-toggle type="button">
+            <span class="avatar sm" data-hue="{{ user.id }}">{{ user.initial }}</span>
+            <span class="only-desktop">{{ user.name }}</span>
+          </button>
+          <div class="dropdown-menu right">
+            <div class="dropdown-head"><b>{{ user.name }}</b><small>{{ user.department.name if user.department else '' }}</small></div>
+            <a href="/directory/{{ user.id }}">{{ icon('id-card') }}プロフィール</a>
+            <a href="/me/settings">{{ icon('sliders-horizontal') }}個人設定</a>
+            <a href="/me/password">{{ icon('key-round') }}パスワード変更</a>
+            <a href="/me/groups">{{ icon('users') }}マイグループ</a>
+            {% if config.SOURCE_URL %}<a href="{{ config.SOURCE_URL }}" target="_blank" rel="noopener">{{ icon('code') }}ソースコード（AGPL-3.0）</a>{% endif %}
+            <form method="post" action="/logout"><input type="hidden" name="_csrf" value="{{ csrf }}">
+              <button type="submit" class="danger">{{ icon('log-out') }}ログアウト</button></form>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content {% block content_class %}{% endblock %}">
+      {% if flash %}
+      <div class="alert {{ flash.kind }}" data-autohide>{{ icon('circle-check' if flash.kind == 'success' else 'circle-alert') }}<span>{{ flash.message }}</span><button class="close" data-action="dismiss" aria-label="閉じる">{{ icon('x') }}</button></div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<dialog class="palette" id="palette">
+  <div class="palette-box">
+    <div class="palette-input">{{ icon('search') }}<input type="text" placeholder="氏名・ふりがな・部署・内線・機能名で検索" autocomplete="off" id="palette-q"><kbd>Esc</kbd></div>
+    <div class="palette-results" id="palette-results"></div>
+  </div>
+</dialog>
+<script src="/static/js/app.js?v={{ config.APP_VERSION }}"></script>
+<script src="/static/js/picker.js?v={{ config.APP_VERSION }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

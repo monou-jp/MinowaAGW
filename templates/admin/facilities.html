@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-head"><div><h1>{{ icon('settings') }}システム管理</h1></div></div>
+{% include 'admin/_nav.html' %}
+<div class="split">
+  <div class="card"><table class="table compact">
+    <thead><tr><th>名称</th><th>分類</th><th class="hide-sm">場所</th><th class="num">定員</th><th></th></tr></thead>
+    {% for f in items %}<tr class="{{ 'muted' if not f.is_active }}"><td><b>{{ f.name }}</b>{% if not f.is_active %} <span class="badge">停止中</span>{% endif %}</td><td class="small">{{ f.category }}</td><td class="hide-sm small">{{ f.location }}</td><td class="num small">{{ f.capacity or '' }}</td>
+      <td class="shrink"><a class="btn sm ghost" href="?edit={{ f.id }}">{{ icon('pencil', 'sm') }}</a></td></tr>{% endfor %}
+  </table></div>
+  <form method="post" action="/admin/facilities/save" class="card sticky-side">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+    <div class="card-head"><h3>{{ '編集' if edit else '追加' }}</h3>{% if edit %}<div class="actions"><a class="btn sm ghost" href="/admin/facilities">新規</a></div>{% endif %}</div>
+    <div class="card-body">
+      <div class="field"><label>名称<span class="req">必須</span></label><input class="input" name="name" value="{{ edit.name if edit else '' }}" required></div>
+      <div class="form-grid">
+        <div class="field"><label>分類</label><input class="input" name="category" value="{{ edit.category if edit else '会議室' }}" list="fcats"><datalist id="fcats">{% for c in ['会議室','面談室','医療機器','研修備品','事務備品','車両'] %}<option value="{{ c }}">{% endfor %}</datalist></div>
+        <div class="field"><label>定員</label><input class="input" name="capacity" value="{{ edit.capacity if edit else '' }}" inputmode="numeric"></div>
+      </div>
+      <div class="field"><label>場所</label><input class="input" name="location" value="{{ edit.location if edit else '' }}"></div>
+      <div class="field"><label>説明・利用上の注意</label><textarea class="textarea" name="description" style="min-height:80px">{{ edit.description if edit else '' }}</textarea></div>
+      <div class="form-grid"><div class="field"><label>表示順</label><input class="input" name="sort" value="{{ edit.sort if edit else 0 }}"></div>
+        <div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" name="is_active" value="1"{% if not edit or edit.is_active %} checked{% endif %}>予約受付中</label></div></div>
+    </div>
+    <div class="card-foot form-actions"><button class="btn primary">保存</button>{% if edit %}<span class="spacer"></span><button class="btn sm danger" form="del-fac">削除</button>{% endif %}</div>
+  </form>
+  {% if edit %}<form id="del-fac" method="post" action="/admin/facilities/{{ edit.id }}/delete" data-confirm="「{{ edit.name }}」を削除しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"></form>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+# ---- Minowa AGW（CGI動作用） ----
+Options -Indexes +ExecCGI
+AddHandler cgi-script .py
+DirectoryIndex index.py
+
+RewriteEngine On
+# データ・ソース類は直接アクセス禁止
+RewriteRule ^(data|app|templates|scripts|tests|docs|lib|\.git|\.github|\.idea)(/|$) - [F,L]
+RewriteRule \.(ini|sample|db|db-wal|db-shm|key|log|md|txt|yml|yaml|toml|cfg|pyc)$ - [F,L]
+# 常駐用エントリ・設定・ライセンス等を CGI として実行／公開しない（index.py と poll.py 以外の .py は実行させない）
+RewriteRule ^(wsgi|conftest|setup)\.py$ - [F,L]
+RewriteRule ^(LICENSE|NOTICE|\.gitignore|\.gitattributes|\.editorconfig)$ - [F,L]
+
+# 静的ファイルはApacheが直接返す（Pythonを起動しない）
+RewriteCond %{REQUEST_URI} ^/static/ [OR]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [L]
+
+# バッジ件数のポーリングは軽量スクリプトへ
+RewriteRule ^api/poll$ poll.py [L]
+
+# それ以外はアプリ本体へ
+RewriteRule ^(.*)$ index.py/$1 [L]
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+</IfModule>
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml
+</IfModule>

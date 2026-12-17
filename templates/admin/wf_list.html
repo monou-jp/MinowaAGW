@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-head"><div><h1>{{ icon('settings') }}システム管理</h1></div><div class="actions"><a class="btn primary" href="/admin/workflow/new">{{ icon('plus') }}申請書を追加</a></div></div>
+{% include 'admin/_nav.html' %}
+<div class="card"><table class="table">
+  <thead><tr><th>申請書</th><th>分類</th><th>承認経路</th><th class="num">申請数</th><th></th></tr></thead>
+  {% for t in templates %}
+  <tr class="{{ 'muted' if not t.is_active }}"><td><b>{{ t.name }}</b>{% if not t.is_active %} <span class="badge">停止中</span>{% endif %}<div class="cell-sub">項目 {{ t.fields|length }}件</div></td><td class="small">{{ t.category }}</td>
+    <td class="small">{% for s in t.route %}{{ s.label or {'dept_manager':'所属長','parent_manager':'部門長','user':'指定者','choose':'申請者が選択'}.get(s.type) }}{% if not loop.last %} → {% endif %}{% endfor %}</td>
+    <td class="num">{{ counts.get(t.id, 0) }}</td>
+    <td class="shrink"><a class="btn sm" href="/admin/workflow/{{ t.id }}">{{ icon('pencil', 'sm') }}編集</a> <a class="btn sm ghost" href="/workflow/export.csv?t={{ t.id }}" title="CSV">{{ icon('download', 'sm') }}</a></td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

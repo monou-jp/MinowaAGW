@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="crumbs"><a href="/notice">通達・回覧</a>{{ icon('chevron-right') }}{{ title }}</div>
+<div class="page-head"><div><h1>{{ icon('megaphone') }}{{ title }}</h1></div></div>
+{% for err in errors or [] %}<div class="alert danger">{{ icon('circle-alert') }}<span>{{ err }}</span></div>{% endfor %}
+<form method="post" action="/notice/save" enctype="multipart/form-data" class="split">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">{% if n %}<input type="hidden" name="id" value="{{ n.id }}">{% endif %}
+  <div class="card"><div class="card-body">
+    <div class="form-grid">
+      <div class="field span-2"><label>件名<span class="req">必須</span></label><input class="input" name="title" value="{{ f.title }}" required maxlength="150" placeholder="例：インフルエンザ予防接種の実施について"></div>
+      <div class="field span-2"><label>宛先<span class="req">必須</span></label>{{ m.picker('targets', tokens, required=True) }}
+        <div class="hint">「全職員」「看護部」のように部署・グループ単位で指定できます。{% if n %}変更すると、新しく対象になった人に配信されます。{% endif %}</div></div>
+      <div class="field span-2"><label>本文<span class="req">必須</span></label><textarea class="textarea" name="body" required style="min-height:300px">{{ f.body }}</textarea>
+        <div class="hint">URLは自動でリンクになります。</div></div>
+    </div>
+    {{ m.upload_field() }}
+    {% if files %}<div class="field"><label>添付済み（チェックで削除）</label>{% for fl in files %}<label class="check"><input type="checkbox" name="remove_file" value="{{ fl.id }}">{{ fl.orig_name }}</label>{% endfor %}</div>{% endif %}
+  </div></div>
+  <div class="stack">
+    <div class="card"><div class="card-body">
+      <div class="field"><label>分類</label><select class="select" name="category">{% for c in categories %}<option{% if c == f.category %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+      <fieldset><legend>確認</legend>
+        <label class="check"><input type="checkbox" name="require_confirm" value="1" id="req-confirm"{% if f.require_confirm %} checked{% endif %}><b>確認必須にする</b></label>
+        <div class="hint mb-8">受信者に［確認しました］ボタンを表示し、確認状況を記録します。</div>
+        <div class="field" id="due-field"><label>確認期限</label><input type="date" class="input" name="due_date" value="{{ f.due_date }}"></div>
+        {% if n and n.require_confirm %}<label class="check"><input type="checkbox" name="reconfirm" value="1">内容を変更したので全員に再確認を求める</label>{% endif %}
+      </fieldset>
+      <label class="check"><input type="checkbox" name="priority" value="high"{% if f.priority == 'high' %} checked{% endif %}>{{ icon('flag', 'sm text-red') }}重要</label><br>
+      <label class="check mt-8"><input type="checkbox" name="pinned" value="1"{% if f.pinned %} checked{% endif %}>{{ icon('pin', 'sm') }}一覧の上部に固定</label><br>
+      <label class="check mt-8"><input type="checkbox" name="allow_comments" value="1"{% if f.allow_comments %} checked{% endif %}>{{ icon('message-square', 'sm') }}コメントを許可</label>
+    </div>
+    <div class="card-foot form-actions"><button class="btn primary" type="submit">{{ icon('send') }}{{ '更新する' if n else '配信する' }}</button><a class="btn ghost" href="{{ '/notice/' ~ n.id if n else '/notice' }}">キャンセル</a></div></div>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/notice.js?v={{ config.APP_VERSION }}"></script>{% endblock %}

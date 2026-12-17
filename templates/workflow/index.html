@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ icon('stamp') }}申請・承認</h1><div class="sub">休暇・時間外勤務・物品購入・インシデント報告などの申請と承認</div></div>
+  <div class="actions">
+    {% if user.is_admin %}<a class="btn" href="/workflow/export.csv{{ '?t=' ~ tid if tid else '' }}">{{ icon('download') }}CSV出力</a>{% endif %}
+    <a class="btn primary" href="/workflow/new">{{ icon('file-plus') }}新しく申請する</a>
+  </div>
+</div>
+<div class="tabs">
+  <a href="/workflow?tab=todo" class="{{ 'active' if tab == 'todo' }}">承認待ち{% if counts.todo %}<span class="count" style="background:var(--red);color:#fff">{{ counts.todo }}</span>{% endif %}</a>
+  <a href="/workflow?tab=mine" class="{{ 'active' if tab == 'mine' }}">自分の申請</a>
+  <a href="/workflow?tab=done" class="{{ 'active' if tab == 'done' }}">処理済み</a>
+  {% if user.is_admin %}<a href="/workflow?tab=all" class="{{ 'active' if tab == 'all' }}">すべて（管理者）</a>{% endif %}
+</div>
+<div class="card">
+  <form class="toolbar" method="get"><input type="hidden" name="tab" value="{{ tab }}">
+    <select class="select sm" name="t" data-autosubmit style="width:220px"><option value="">すべての申請書</option>{% for t in templates %}<option value="{{ t.id }}"{% if t.id == tid %} selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
+    {% if tab != 'todo' %}<select class="select sm" name="status" data-autosubmit style="width:140px"><option value="">すべての状態</option>{% for k, v in STATUS.items() %}<option value="{{ k }}"{% if k == status %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>{% endif %}
+  </form>
+  {% if pager.items %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th class="shrink">No.</th><th>件名</th><th>申請者</th><th class="hide-sm">申請日</th><th>状態</th><th class="hide-sm">現在の承認者</th></tr></thead>
+    <tbody>
+    {% for r in pager.items %}
+    <tr>
+      <td class="muted tnum">{{ r.id }}</td>
+      <td><a class="row-link" href="/workflow/{{ r.id }}"><span class="cell-title">{{ r.title }}</span></a>{% if r.file_count %} {{ icon('paperclip', 'sm') }}{% endif %}
+        <div class="cell-sub">{{ tnames[r.template_id].category if r.template_id in tnames else '' }}</div></td>
+      <td><span class="flex gap-8">{{ m.avatar(r.applicant, 'xs') }}{{ r.applicant.name }}</span></td>
+      <td class="hide-sm nowrap small">{{ r.created_at|dt }}</td>
+      <td>{{ m.status_badge(r.status) }}</td>
+      <td class="hide-sm small">{{ cur.get(r.id, '—') }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ m.pager(pager) }}
+  {% else %}{{ m.empty('承認待ちの申請はありません' if tab == 'todo' else '申請はありません', 'stamp') }}{% endif %}
+</div>
+{% endblock %}

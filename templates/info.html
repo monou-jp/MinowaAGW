@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ config.APP_NAME }} | 医療機関のためのグループウェア</title>
+<meta name="description" content="通達の確認管理、在席・行き先ボード、申請・承認、文書管理まで。院内サーバで動く、医療機関向けの軽量グループウェアです。">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/app.css?v={{ config.APP_VERSION }}">
+<link rel="stylesheet" href="/static/css/info.css?v={{ config.APP_VERSION }}">
+</head>
+<body class="lp">
+<header class="lp-nav">
+  <div class="lp-wrap">
+    <a class="lp-brand" href="/info"><span class="brand-mark">{{ icon('hospital') }}</span><b>{{ config.APP_NAME }}</b></a>
+    <nav><a href="#features">機能</a><a href="#scale">大規模組織</a><a href="#tech">導入・運用</a>
+      <a class="btn primary sm" href="/login">{{ 'デモを試す' if config.DEMO_MODE else 'ログイン' }}</a></nav>
+  </div>
+</header>
+
+<section class="lp-hero">
+  <div class="lp-wrap lp-hero-grid">
+    <div>
+      <span class="lp-eyebrow">医療機関向けグループウェア</span>
+      <h1>「伝わったか」まで、<br>確認できる院内連絡。</h1>
+      <p>通達の確認状況を部署別に把握、在席・行き先をひと目で共有、休暇やインシデント報告は画面で承認。<br>
+        小規模クリニックから250名規模の病院まで、院内サーバ1台で動きます。</p>
+      <div class="lp-cta">
+        <a class="btn primary lg" href="/login">{{ icon('play') }}{{ 'デモをすぐに試す（登録不要）' if config.DEMO_MODE else 'ログイン' }}</a>
+        <a class="btn lg" href="#features">機能を見る</a>
+      </div>
+      {% if config.DEMO_MODE %}<p class="lp-note">看護師・師長・事務長・院長など、立場を切り替えて操作できます。データは{{ config.DEMO_RESET_MINUTES }}分ごとに初期化されます。</p>{% endif %}
+    </div>
+    <div class="lp-shot"><img src="/static/info/home.jpg" alt="ホーム画面" width="1280" height="800"></div>
+  </div>
+</section>
+
+<section class="lp-band">
+  <div class="lp-wrap lp-pains">
+    <div><b>{{ icon('megaphone') }}通達を出しても、読まれたかわからない</b><p>回覧のハンコ集めや、未読者への個別の声かけに時間がかかっていませんか。</p></div>
+    <div><b>{{ icon('phone-call') }}「〇〇さん今どこ？」の内線が多い</b><p>病棟・外来・会議と移動の多い職場ほど、所在確認の電話が業務を中断させます。</p></div>
+    <div><b>{{ icon('file-stack') }}紙の申請書が回ってこない</b><p>休暇・時間外・物品購入の申請が、誰の机で止まっているか見えません。</p></div>
+  </div>
+</section>
+
+<section class="lp-sec" id="features">
+  <div class="lp-wrap">
+    <h2>医療現場の「連絡・確認・承認」をひとつに</h2>
+    <div class="lp-feature">
+      <div class="lp-text">
+        <span class="lp-tag">確認必須の通達</span>
+        <h3>誰が確認したか、部署別に一目で</h3>
+        <ul>
+          <li>宛先は「全職員」「看護部」「感染対策委員会」など部署・委員会単位で指定</li>
+          <li>受信者は［確認しました］を押すだけ。確認日時を記録</li>
+          <li>部署別の確認率、未確認者の一覧、ワンクリックで再通知</li>
+          <li>確認状況はCSVで出力。監査・委員会資料にそのまま使えます</li>
+        </ul>
+      </div>
+      <div class="lp-shot"><img src="/static/info/notice.jpg" alt="通達の確認状況" loading="lazy" width="1280" height="800"></div>
+    </div>
+    <div class="lp-feature rev">
+      <div class="lp-text">
+        <span class="lp-tag">在席・行き先ボード</span>
+        <h3>「今どこ？」に電話しなくていい</h3>
+        <ul>
+          <li>在席・病棟・会議・外出・当直・休暇などを右上のボタンから1クリックで変更</li>
+          <li>行き先と戻り時刻をひとこと添えられます</li>
+          <li>部署ごと・状態ごとに絞り込み、内線・PHS番号もその場で確認</li>
+        </ul>
+      </div>
+      <div class="lp-shot"><img src="/static/info/presence.jpg" alt="在席ボード" loading="lazy" width="1280" height="800"></div>
+    </div>
+    <div class="lp-feature">
+      <div class="lp-text">
+        <span class="lp-tag">申請・承認ワークフロー</span>
+        <h3>休暇もインシデント報告も、画面で回付</h3>
+        <ul>
+          <li>休暇・時間外勤務・物品購入・出張研修・インシデント報告の様式を標準搭載</li>
+          <li>承認者は「所属長 → 部門長」のように部署の責任者から自動決定</li>
+          <li>承認・差戻し・却下、差戻し後の再申請、取下げに対応</li>
+          <li>項目と承認経路は管理画面で自由に作成・変更できます</li>
+        </ul>
+      </div>
+      <div class="lp-shot"><img src="/static/info/workflow.jpg" alt="申請・承認" loading="lazy" width="1280" height="800"></div>
+    </div>
+
+    <div class="lp-grid">
+      {% for ic, t, d in [
+        ('calendar-days', 'スケジュール', '個人・部署・委員会の週間予定。参加者全員の空き時間を自動で検索。繰り返し予定にも対応。'),
+        ('door-open', '施設・備品予約', '会議室・面談室・医療機器・公用車をタイムラインで予約。重複予約は自動で防止。'),
+        ('mail', 'メッセージ', '院内メール。既読・未読を送信者が確認でき、部署宛ての一斉送信も簡単。'),
+        ('messages-square', 'チャット', '病棟の連絡や委員会のやりとりに。1対1・グループの両方に対応。'),
+        ('folder-open', '文書管理', '規程・マニュアル・様式を版管理。フォルダごとに閲覧・更新できる人を設定。'),
+        ('clipboard-list', 'アンケート', '匿名回答・締切・部署別回答率・CSV出力。職員満足度調査や研修の出欠確認に。'),
+        ('contact', '職員名簿', '氏名・ふりがな・職種・内線・PHSで即検索。部署ツリーから一覧・印刷。'),
+        ('scroll-text', '操作ログ', 'ログイン・配信・承認などの操作を記録。期間・職員で絞り込みCSV出力。'),
+      ] %}
+      <div class="lp-card">{{ icon(ic, 'lg') }}<b>{{ t }}</b><p>{{ d }}</p></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="lp-sec alt" id="scale">
+  <div class="lp-wrap lp-feature">
+    <div class="lp-text">
+      <span class="lp-tag">250名規模でも迷わない</span>
+      <h3>宛先選びは「検索」と「部署ツリー」で</h3>
+      <ul>
+        <li>氏名の一部・ふりがな・職種・職員番号・内線番号で即座に候補を表示</li>
+        <li>カタカナ／ひらがな、全角／半角の違いを気にせず検索できます</li>
+        <li>部署・委員会をまとめて指定。異動があっても宛先は自動で最新に</li>
+        <li>よく使う宛先は「マイグループ」として保存</li>
+        <li>画面のどこからでも <kbd>/</kbd> キーで職員・機能を検索</li>
+      </ul>
+    </div>
+    <div class="lp-shot"><img src="/static/info/picker.jpg" alt="宛先の選択" loading="lazy" width="1280" height="800"></div>
+  </div>
+</section>
+
+<section class="lp-sec" id="tech">
+  <div class="lp-wrap">
+    <h2>院内サーバ1台で、軽く・安全に</h2>
+    <div class="lp-grid three">
+      <div class="lp-card">{{ icon('server') }}<b>院内サーバで完結</b><p>Windows・Linuxどちらでも動作。外部のクラウドに患者・職員情報を預けません。インターネットに接続しない閉域網でも表示が崩れないよう、外部CDNを使っていません。</p></div>
+      <div class="lp-card">{{ icon('gauge') }}<b>サーバ負荷が小さい</b><p>職員名簿は端末側にキャッシュし、検索・絞り込みはブラウザ内で処理。未読件数の確認は表示中のタブ1つだけが行い、非表示のタブは通信しません。</p></div>
+      <div class="lp-card">{{ icon('shield-check') }}<b>セキュリティ</b><p>パスワードのハッシュ化、ログイン試行回数の制限、CSRF・XSS対策、強制ログアウト、退職者の即時無効化、操作ログの記録に対応。</p></div>
+      <div class="lp-card">{{ icon('users') }}<b>職員の一括登録</b><p>Excelで作った職員一覧（CSV）を読み込んで登録・更新。異動・退職もCSVでまとめて反映できます。</p></div>
+      <div class="lp-card">{{ icon('smartphone') }}<b>スマートフォン対応</b><p>病棟の端末・事務のPC・スマートフォン、どの画面幅でも操作できます。</p></div>
+      <div class="lp-card">{{ icon('hard-drive-download') }}<b>バックアップ</b><p>データは1つのファイルに保存。稼働中でも安全にバックアップを取るスクリプトを同梱しています。</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="lp-final">
+  <div class="lp-wrap center">
+    <h2>まずはデモで、現場の操作感を。</h2>
+    <p>看護師・師長・事務長・院長など、立場ごとの画面を切り替えてお試しいただけます。</p>
+    <a class="btn primary lg" href="/login">{{ icon('play') }}{{ 'デモを試す' if config.DEMO_MODE else 'ログイン' }}</a>
+  </div>
+</section>
+<footer class="lp-foot"><div class="lp-wrap">© {{ config.APP_NAME }}　｜　v{{ config.APP_VERSION }}　｜　AGPL-3.0-or-later{% if config.SOURCE_URL %}　｜　<a href="{{ config.SOURCE_URL }}" target="_blank" rel="noopener" style="color:inherit">ソースコード</a>{% endif %}</div></footer>
+</body>
+</html>

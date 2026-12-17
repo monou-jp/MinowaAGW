@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ icon('megaphone') }}通達・回覧</h1><div class="sub">院内の通達・お知らせ・回覧です。「要確認」の通達は内容を読んで［確認しました］を押してください。</div></div>
+  <div class="actions">
+    {% if counts.unread %}<form method="post" action="/notice/read-all"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn">{{ icon('check-check') }}すべて既読</button></form>{% endif %}
+    <a class="btn primary" href="/notice/new">{{ icon('plus') }}通達を作成</a>
+  </div>
+</div>
+<div class="tabs">
+  {% for k, v in tabs %}<a href="/notice?tab={{ k }}" class="{{ 'active' if tab == k }}">{{ v }}{% if k == 'unread' and counts.unread %}<span class="count">{{ counts.unread }}</span>{% endif %}{% if k == 'confirm' and counts.confirm %}<span class="count" style="background:var(--red);color:#fff">{{ counts.confirm }}</span>{% endif %}</a>{% endfor %}
+</div>
+<div class="card">
+  <form class="toolbar" method="get"><input type="hidden" name="tab" value="{{ tab }}">
+    <select class="select sm" name="cat" data-autosubmit style="width:170px"><option value="">すべての分類</option>{% for c in NOTICE_CATEGORIES %}<option{% if c == cat %} selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+    <div class="input-icon grow">{{ icon('search') }}<input class="input sm" name="q" value="{{ q }}" placeholder="件名・本文で検索"></div>
+    <button class="btn sm">検索</button>
+  </form>
+  {% if pager.items %}
+  <ul class="list">
+  {% for n in pager.items %}
+    {% set r = n.noticerecipient if tab not in ('mine', 'all') else none %}
+    <li><a class="list-item{{ ' unread' if r and not r.read_at }}" href="/notice/{{ n.id }}">
+      <span class="stat" style="padding:0"><span class="ic {{ 'tone-red' if n.priority == 'high' else ('tone-amber' if n.require_confirm else 'tone-brand') }}" style="width:38px;height:38px">{{ icon('pin' if n.pinned else ('badge-check' if n.require_confirm else 'megaphone')) }}</span></span>
+      <span class="grow">
+        <span class="title">{% if n.priority == 'high' %}<span class="badge red">重要</span> {% endif %}{{ n.title }}</span>
+        <span class="meta"><span class="badge">{{ n.category }}</span><span>{{ n.author.name }}</span><span>{{ n.created_at|dt }}</span><span>{{ icon('users', 'sm') }} {{ n.target_label }}</span>{% if n.file_count %}<span>{{ icon('paperclip', 'sm') }}{{ n.file_count }}</span>{% endif %}</span>
+      </span>
+      <span class="side">
+        {% if r %}
+          {% if n.require_confirm %}{% if r.confirmed_at %}<span class="badge green">{{ icon('check', 'sm') }}確認済</span>{% else %}<span class="badge red">要確認</span>{% if n.due_date %}<br><small class="{{ 'text-red' if n.due_date < today }}">{{ n.due_date|date }}まで</small>{% endif %}{% endif %}
+          {% elif not r.read_at %}<span class="badge brand">未読</span>{% endif %}
+        {% elif rates.get(n.id) %}{% set rt = rates[n.id] %}{% set done = rt[2] if n.require_confirm else rt[1] %}
+          <span class="small">{{ '確認' if n.require_confirm else '既読' }} {{ done }}/{{ rt[0] }}</span>
+          <div class="progress {{ 'green' if done == rt[0] else 'amber' }}" style="width:110px;margin-top:4px"><i style="width:{{ (done / rt[0] * 100) if rt[0] else 0 }}%"></i></div>
+        {% endif %}
+      </span>
+    </a></li>
+  {% endfor %}
+  </ul>
+  {{ m.pager(pager) }}
+  {% else %}{{ m.empty('該当する通達はありません', 'megaphone') }}{% endif %}
+</div>
+{% endblock %}

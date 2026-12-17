@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+{% set f = f or {} %}
+<div class="crumbs"><a href="/survey">アンケート</a>{{ icon('chevron-right') }}作成</div>
+<div class="page-head"><div><h1>{{ icon('clipboard-pen') }}アンケート作成</h1></div></div>
+{% for err in errors or [] %}<div class="alert danger">{{ icon('circle-alert') }}<span>{{ err }}</span></div>{% endfor %}
+<form method="post" action="/survey/save" class="split" id="sv-form">
+  <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="questions_json" id="questions_json">
+  <div class="stack">
+    <div class="card"><div class="card-body">
+      <div class="field"><label>タイトル<span class="req">必須</span></label><input class="input" name="title" value="{{ f.title }}" required maxlength="150" placeholder="例：2026年度 職員満足度調査"></div>
+      <div class="field"><label>説明</label><textarea class="textarea" name="description" style="min-height:80px">{{ f.description }}</textarea></div>
+      <div class="field"><label>対象者<span class="req">必須</span></label>{{ m.picker('targets', tokens, required=True) }}</div>
+    </div></div>
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('list-checks') }}質問</h3><div class="actions">
+        <button type="button" class="btn sm" data-add="single">{{ icon('circle-dot', 'sm') }}単一選択</button>
+        <button type="button" class="btn sm" data-add="multi">{{ icon('square-check', 'sm') }}複数選択</button>
+        <button type="button" class="btn sm" data-add="scale">{{ icon('gauge', 'sm') }}5段階</button>
+        <button type="button" class="btn sm" data-add="text">{{ icon('text', 'sm') }}自由記述</button></div></div>
+      <div class="card-body" id="questions"></div>
+    </div>
+  </div>
+  <div class="card sticky-side">
+    <div class="card-body">
+      <div class="field"><label>締切日</label><input type="date" class="input" name="deadline" value="{{ f.deadline }}"></div>
+      <label class="check"><input type="checkbox" name="anonymous" value="1"{% if f.anonymous %} checked{% endif %}><b>匿名で回答を集める</b></label>
+      <div class="hint mb-16">回答内容と回答者が結び付かない形で保存されます（回答済みかどうかのみ記録）。</div>
+      <label class="check"><input type="checkbox" name="results_public" value="1"{% if f.results_public %} checked{% endif %}>回答者にも集計結果を公開する</label>
+    </div>
+    <div class="card-foot form-actions"><button class="btn primary" type="submit">{{ icon('send') }}配信する</button><a class="btn ghost" href="/survey">キャンセル</a></div>
+  </div>
+</form>
+<script type="application/json" id="page-data">{{ {'questions': questions}|js }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/survey.js?v={{ config.APP_VERSION }}"></script>{% endblock %}

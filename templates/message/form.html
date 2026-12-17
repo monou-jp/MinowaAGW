@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="crumbs"><a href="/message">メッセージ</a>{{ icon('chevron-right') }}作成</div>
+<div class="page-head"><div><h1>{{ icon('pen-line') }}メッセージ作成</h1></div></div>
+{% for err in errors or [] %}<div class="alert danger">{{ icon('circle-alert') }}<span>{{ err }}</span></div>{% endfor %}
+<form method="post" action="/message/send" enctype="multipart/form-data" class="card" style="max-width:980px">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  {% if parent %}<input type="hidden" name="parent" value="{{ parent.id }}">{% endif %}
+  <div class="card-body">
+    <div class="field"><label>宛先<span class="req">必須</span></label>{{ m.picker('to', tokens, required=True) }}</div>
+    <div class="field"><label>件名<span class="req">必須</span></label><input class="input" name="subject" value="{{ subject }}" required maxlength="150"></div>
+    <div class="field"><label>本文<span class="req">必須</span></label><textarea class="textarea" name="body" required style="min-height:260px">{{ body }}</textarea></div>
+    {{ m.upload_field() }}
+    <label class="check"><input type="checkbox" name="important" value="1">{{ icon('flag', 'sm') }}重要（受信者の一覧で目立つ表示）</label>
+  </div>
+  <div class="card-foot form-actions"><button class="btn primary" type="submit">{{ icon('send') }}送信</button><a class="btn ghost" href="/message">キャンセル</a>
+    <span class="spacer"></span><span class="muted small">部署・グループ宛ては送信時点の所属者全員に届きます。</span></div>
+</form>
+{% endblock %}

@@ -1,0 +1,14 @@
+# 改行コードは LF に統一（CGI スクリプトは CRLF だと 500 エラーになる）
+* text=auto eol=lf
+*.py text eol=lf
+.htaccess text eol=lf
+*.sample text eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.db binary
+
+# GitHub の言語統計から除外
+static/icons.svg linguist-generated
+static/info/** linguist-documentation

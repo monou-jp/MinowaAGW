@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% from 'schedule/_ev.html' import ev with context %}
+{% block content %}
+{% include 'schedule/_toolbar.html' %}
+<div class="month" style="grid-template-columns:repeat({{ days|length }},minmax(0,1fr))">
+  {% for d in days %}{% set hol = holiday_name(d) %}
+  <div class="dow {{ 'sun' if d.weekday() == 6 or hol }}{{ ' sat' if d.weekday() == 5 }}{% if d == today %} today{% endif %}" style="{% if d == today %}background:var(--brand-50);color:var(--brand-700){% endif %}">{{ d|date }}{% if hol %}<br><small>{{ hol }}</small>{% endif %}</div>
+  {% endfor %}
+  {% for d in days %}
+  <div class="day{% if d == today %} today{% endif %}" style="min-height:{{ '420px' if days|length == 1 else '320px' }}">
+    <a class="add" href="/schedule/new?date={{ d|date('iso') }}" title="この日に予定を追加">{{ icon('plus', 'sm') }}</a>
+    <div style="height:24px"></div>
+    {% for e in by_day[d] %}
+      {% if days|length == 1 %}
+      <a class="list-item" href="/schedule/event/{{ e.id }}" style="padding:8px 4px;border-bottom:1px solid var(--line)"><span class="time-col">{% if e.all_day %}終日{% else %}{{ e.start|dt('hm') }}〜{{ e.end|dt('hm') }}{% endif %}</span><span class="grow"><b>{{ e.title }}</b><span class="meta">{{ EVENT_CATEGORIES.get(e.category) }}{% if e.location %}・{{ e.location }}{% endif %}{% if e.facility %}・{{ e.facility.name }}{% endif %}</span></span></a>
+      {% else %}{{ ev(e, d) }}{% endif %}
+    {% else %}<div class="faint small center" style="padding-top:20px">予定なし</div>{% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/schedule.js?v={{ config.APP_VERSION }}"></script>{% endblock %}

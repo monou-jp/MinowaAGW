@@ -1,0 +1,26 @@
+{% set qs = '' %}
+{% if view == 'group' %}{% set qs = ('&dept=' ~ dept_id if dept_id and not group_id and not uids else '') ~ ('&g=' ~ group_id if group_id else '') ~ ('&u=' ~ uids|join(',') if uids else '') %}{% endif %}
+<div class="page-head">
+  <div><h1>{{ icon('calendar-days') }}スケジュール</h1></div>
+  <div class="actions">
+    <div class="seg">
+      <a href="/schedule?view=day&date={{ base|date('iso') }}" class="{{ 'active' if view == 'day' }}">日</a>
+      <a href="/schedule?view=week&date={{ base|date('iso') }}" class="{{ 'active' if view == 'week' }}">週</a>
+      <a href="/schedule?view=month&date={{ base|date('iso') }}" class="{{ 'active' if view == 'month' }}">月</a>
+      <a href="/schedule?view=group&date={{ base|date('iso') }}" class="{{ 'active' if view == 'group' }}">{{ icon('users', 'sm') }}部署・グループ</a>
+    </div>
+    <a class="btn primary" href="/schedule/new?date={{ base|date('iso') }}">{{ icon('plus') }}予定を追加</a>
+  </div>
+</div>
+<div class="cal-toolbar">
+  <div class="btn-group">
+    <a class="btn sm" href="/schedule?view={{ view }}&date={{ prev|date('iso') }}{{ qs }}" aria-label="前へ">{{ icon('chevron-left', 'sm') }}</a>
+    <a class="btn sm" href="/schedule?view={{ view }}&date={{ today|date('iso') }}{{ qs }}">今日</a>
+    <a class="btn sm" href="/schedule?view={{ view }}&date={{ next|date('iso') }}{{ qs }}" aria-label="次へ">{{ icon('chevron-right', 'sm') }}</a>
+  </div>
+  <h2>{% if view == 'month' %}{{ month.year }}年{{ month.month }}月{% elif view == 'day' %}{{ base|date('ymd') }}{% else %}{{ days[0].year }}年 {{ days[0]|date }} 〜 {{ days[-1]|date }}{% endif %}</h2>
+  <form class="inline" method="get" action="/schedule"><input type="hidden" name="view" value="{{ view }}">
+    {% if view == 'group' %}{% if dept_id and not group_id and not uids %}<input type="hidden" name="dept" value="{{ dept_id }}">{% endif %}{% if group_id %}<input type="hidden" name="g" value="{{ group_id }}">{% endif %}{% if uids %}<input type="hidden" name="u" value="{{ uids|join(',') }}">{% endif %}{% endif %}
+    <input type="date" class="input sm" name="date" value="{{ base|date('iso') }}" data-autosubmit style="width:150px"></form>
+  <div class="legend" style="margin-left:auto">{% for k, v in EVENT_CATEGORIES.items() %}<span class="cat-{{ k }}"><i></i>{{ v }}</span>{% endfor %}</div>
+</div>

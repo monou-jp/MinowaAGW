@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% from 'schedule/_ev.html' import ev with context %}
+{% block content %}
+{% include 'schedule/_toolbar.html' %}
+<div class="month">
+  {% for w in ['月','火','水','木','金','土','日'] %}<div class="dow{{ ' sat' if loop.index0 == 5 }}{{ ' sun' if loop.index0 == 6 }}">{{ w }}</div>{% endfor %}
+  {% for d in days %}{% set hol = holiday_name(d) %}
+  <div class="day{{ ' other' if d.month != month.month }}{{ ' today' if d == today }}{{ ' sun' if d.weekday() == 6 }}{{ ' sat' if d.weekday() == 5 }}{{ ' hol' if hol }}">
+    <a class="dnum" href="/schedule?view=day&date={{ d|date('iso') }}">{{ d.day }}</a>{% if hol %}<small class="text-red" style="font-size:10px">{{ hol }}</small>{% endif %}
+    <a class="add" href="/schedule/new?date={{ d|date('iso') }}" title="予定を追加">{{ icon('plus', 'sm') }}</a>
+    {% set evs = by_day[d] %}
+    {% for e in evs[:4] %}{{ ev(e, d) }}{% endfor %}
+    {% if evs|length > 4 %}<a class="ev-more" href="/schedule?view=day&date={{ d|date('iso') }}">他{{ evs|length - 4 }}件</a>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/schedule.js?v={{ config.APP_VERSION }}"></script>{% endblock %}

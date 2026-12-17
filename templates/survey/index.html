@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ icon('clipboard-list') }}アンケート</h1><div class="sub">職員満足度調査・研修アンケート・出欠確認などに利用できます。</div></div>
+  <div class="actions"><a class="btn primary" href="/survey/new">{{ icon('plus') }}アンケートを作成</a></div>
+</div>
+<div class="tabs">
+  <a href="/survey?tab=todo" class="{{ 'active' if tab == 'todo' }}">回答待ち{% if badges.get('survey') %}<span class="count">{{ badges.get('survey') }}</span>{% endif %}</a>
+  <a href="/survey?tab=answered" class="{{ 'active' if tab == 'answered' }}">回答済み・終了</a>
+  <a href="/survey?tab=mine" class="{{ 'active' if tab == 'mine' }}">作成したもの</a>
+  {% if user.is_admin %}<a href="/survey?tab=all" class="{{ 'active' if tab == 'all' }}">すべて（管理者）</a>{% endif %}
+</div>
+<div class="card">
+  {% if pager.items %}
+  <ul class="list">
+    {% for s in pager.items %}
+    <li><a class="list-item" href="/survey/{{ s.id }}{{ '/results' if tab in ('mine', 'all') else '' }}">
+      <span class="stat" style="padding:0"><span class="ic tone-violet" style="width:38px;height:38px">{{ icon('clipboard-list') }}</span></span>
+      <span class="grow"><span class="title">{{ s.title }}</span>
+        <span class="meta"><span>{{ s.author.name }}</span><span>{{ s.created_at|dt }}</span><span>{{ icon('users', 'sm') }} {{ s.target_label }}</span>{% if s.anonymous %}<span class="badge">匿名</span>{% endif %}</span></span>
+      <span class="side">
+        {% if s.status == 'closed' or (s.deadline and s.deadline < today) %}<span class="badge">終了</span>{% elif s.deadline %}<span class="{{ 'text-red' if (s.deadline - today).days <= 2 else '' }}">{{ s.deadline|date }}締切</span>{% endif %}
+        {% if tab in ('mine', 'all') %}<br><span class="small">回答 {{ s.response_count }}/{{ s.recipient_count }}</span>
+          <div class="progress" style="width:110px;margin-top:4px"><i style="width:{{ (s.response_count / s.recipient_count * 100) if s.recipient_count else 0 }}%"></i></div>{% endif %}
+      </span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  {{ m.pager(pager) }}
+  {% else %}{{ m.empty('回答待ちのアンケートはありません' if tab == 'todo' else 'アンケートはありません', 'clipboard-list') }}{% endif %}
+</div>
+{% endblock %}

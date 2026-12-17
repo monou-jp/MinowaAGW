@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-head"><div><h1>{{ icon('settings') }}システム管理</h1></div></div>
+{% include 'admin/_nav.html' %}
+<form method="post" action="/admin/positions/save" class="card" style="max-width:720px">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <div class="card-head"><h3>役職</h3><span class="muted small">並び順の値が小さいほど上位（名簿・予定表で上に表示）</span></div>
+  <table class="table compact">
+    <thead><tr><th>役職名</th><th style="width:120px">並び順</th><th class="num">人数</th><th></th></tr></thead>
+    {% for p in positions %}
+    <tr><td><input type="hidden" name="id" value="{{ p.id }}"><input class="input sm" name="name" value="{{ p.name }}"></td><td><input class="input sm" name="rank" value="{{ p.rank }}"></td><td class="num small">{{ counts.get(p.id, 0) }}</td>
+      <td class="shrink"><button class="btn sm ghost danger" form="del-{{ p.id }}">{{ icon('trash-2', 'sm') }}</button></td></tr>
+    {% endfor %}
+    <tr><td><input type="hidden" name="id" value="new"><input class="input sm" name="name" placeholder="＋ 新しい役職"></td><td><input class="input sm" name="rank" value="50"></td><td></td><td></td></tr>
+  </table>
+  <div class="card-foot"><button class="btn primary">保存</button></div>
+</form>
+{% for p in positions %}<form id="del-{{ p.id }}" method="post" action="/admin/positions/{{ p.id }}/delete" data-confirm="役職「{{ p.name }}」を削除しますか？（該当職員の役職は空欄になります）"><input type="hidden" name="_csrf" value="{{ csrf }}"></form>{% endfor %}
+{% endblock %}

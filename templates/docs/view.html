@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="crumbs"><a href="/docs">文書管理</a>{{ icon('chevron-right') }}<a href="/docs?folder={{ d.folder.id }}">{{ d.folder.name }}</a></div>
+<div class="page-head">
+  <div><h1>{{ icon('file-text') }}{{ d.title }}</h1><div class="sub">{{ '第' ~ d.version ~ '版' if d.version else '' }}・{{ d.updated_at|dt('full') }} 更新・{{ d.downloads }}回ダウンロード</div></div>
+  <div class="actions">
+    {% if d.file %}<a class="btn primary" href="/files/{{ d.file.id }}/{{ d.file.orig_name|urlencode }}">{{ icon('download') }}ダウンロード（{{ d.file.size|filesize }}）</a>
+      {% if d.file.mime in ('application/pdf',) or d.file.mime.startswith('image/') %}<a class="btn" href="/files/{{ d.file.id }}?inline=1" target="_blank">{{ icon('eye') }}ブラウザで開く</a>{% endif %}{% endif %}
+    <a class="btn" href="/notice/new?doc={{ d.id }}">{{ icon('megaphone') }}通達で周知</a>
+    {% if can_edit %}<a class="btn" href="/docs/{{ d.id }}/edit">{{ icon('upload') }}改訂・編集</a>
+    <form method="post" action="/docs/{{ d.id }}/delete" data-confirm="文書と全ての版を削除しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn danger">{{ icon('trash-2') }}</button></form>{% endif %}
+  </div>
+</div>
+<div class="split">
+  <div class="card"><div class="card-body">
+    {% if d.description %}<div class="prose">{{ d.description|text }}</div>{% else %}<div class="muted">説明はありません。</div>{% endif %}
+    {% if d.tags %}<div class="mt-16">{% for t in d.tags.split(',') if t.strip() %}<span class="badge outline">{{ t.strip() }}</span> {% endfor %}</div>{% endif %}
+    {% if not d.file %}<div class="demo-note mt-16">{{ icon('info') }}ファイルが登録されていません{% if config.DEMO_MODE %}（デモ環境ではアップロードできません）{% endif %}。</div>{% endif %}
+  </div></div>
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('history') }}改訂履歴</h3></div>
+    <ul class="list">
+      {% for v in versions %}
+      <li class="list-item"><span class="badge {{ 'brand' if v.version == d.version else '' }}">第{{ v.version }}版</span>
+        <span class="grow"><span class="small">{{ v.note or '—' }}</span><span class="meta">{{ v.uploaded_at|dt }}・{{ v.uploaded_by.name if v.uploaded_by else '' }}</span></span>
+        {% if v.file %}<a class="btn sm ghost" href="/files/{{ v.file.id }}/{{ v.file.orig_name|urlencode }}">{{ icon('download', 'sm') }}</a>{% endif %}</li>
+      {% else %}<li class="empty sm">履歴はありません</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

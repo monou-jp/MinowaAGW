@@ -1,0 +1,9 @@
+{# 予定1件のチップ。e, viewer が必要 #}
+{% macro ev(e, day=None, show_time=True) -%}
+{% if e.is_private and e.owner_id != user.id and not user.is_admin %}
+<span class="ev cat-leave" title="非公開の予定">{% if not e.all_day and show_time %}<span class="t">{{ e.start|dt('hm') }}</span>{% endif %}予定あり</span>
+{% else %}
+<a class="ev cat-{{ e.category }}{% if e.all_day %} allday{% endif %}" href="/schedule/event/{{ e.id }}" title="{{ e.title }}{% if not e.all_day %} {{ e.start|dt('hm') }}-{{ e.end|dt('hm') }}{% endif %}{% if e.location %} @{{ e.location }}{% endif %}">
+  {%- if not e.all_day and show_time %}<span class="t">{% if day and e.start.date() < day %}〜{% else %}{{ e.start|dt('hm') }}{% endif %}</span>{% endif %}{% if e.is_private %}{{ icon('lock', 'sm') }}{% endif %}{{ e.title }}</a>
+{% endif %}
+{%- endmacro %}

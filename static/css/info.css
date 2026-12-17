@@ -1,0 +1,54 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Copyright (C) 2026 門王 (monou.jp) */
+/* 製品紹介ページ */
+body.lp{background:#fff;font-size:15px}
+.lp-wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+.lp-nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.lp-nav .lp-wrap{display:flex;align-items:center;height:60px;gap:20px}
+.lp-brand{display:flex;align-items:center;gap:10px;color:var(--text);font-size:17px}
+.lp-brand:hover{text-decoration:none}
+.lp-nav nav{margin-left:auto;display:flex;align-items:center;gap:22px}
+.lp-nav nav a:not(.btn){color:var(--text-2);font-weight:600;font-size:14px}
+.lp-hero{background:linear-gradient(180deg,#eef6f9 0%,#fff 100%);padding:64px 0 56px}
+.lp-hero-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:48px;align-items:center}
+.lp-eyebrow{display:inline-block;font-size:13px;font-weight:700;color:var(--brand-700);background:var(--brand-100);padding:4px 12px;border-radius:20px}
+.lp-hero h1{font-size:40px;line-height:1.35;margin:16px 0 18px;letter-spacing:.02em}
+.lp-hero p{color:var(--text-2);line-height:1.9}
+.lp-cta{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 10px}
+.lp-note{font-size:13px;color:var(--muted)}
+.lp-shot{border-radius:12px;overflow:hidden;box-shadow:0 24px 60px rgba(16,40,60,.18),0 2px 8px rgba(16,40,60,.08);border:1px solid var(--line);background:#fff;line-height:0}
+.lp-shot img{width:100%;height:auto;display:block}
+.lp-band{background:var(--brand-700);color:#fff;padding:36px 0}
+.lp-pains{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.lp-pains b{display:flex;gap:8px;align-items:center;font-size:15px}
+.lp-pains p{opacity:.82;font-size:13.5px;margin:8px 0 0;line-height:1.8}
+.lp-sec{padding:80px 0}
+.lp-sec.alt{background:var(--surface-2)}
+.lp-sec h2,.lp-final h2{font-size:28px;text-align:center;margin-bottom:48px}
+.lp-feature{display:grid;grid-template-columns:1fr 1.25fr;gap:48px;align-items:center;margin-bottom:72px}
+.lp-feature.rev .lp-text{order:2}
+.lp-tag{font-size:12px;font-weight:800;color:var(--brand);letter-spacing:.08em}
+.lp-text h3{font-size:23px;margin:8px 0 16px;line-height:1.5}
+.lp-text ul{margin:0;padding:0;list-style:none}
+.lp-text li{padding:7px 0 7px 26px;position:relative;line-height:1.75;color:var(--text-2)}
+.lp-text li:before{content:"";position:absolute;left:4px;top:15px;width:10px;height:6px;border-left:2.5px solid var(--green);border-bottom:2.5px solid var(--green);transform:rotate(-45deg)}
+.lp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.lp-grid.three{grid-template-columns:repeat(3,1fr)}
+.lp-card{border:1px solid var(--line);border-radius:12px;padding:20px;background:#fff}
+.lp-card .i{color:var(--brand);width:26px;height:26px}
+.lp-card b{display:block;margin:10px 0 6px;font-size:15.5px}
+.lp-card p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.8}
+.lp-final{padding:72px 0;background:linear-gradient(155deg,#0b5a73,#1d8aa0);color:#fff}
+.lp-final h2{margin-bottom:12px}
+.lp-final p{opacity:.85;margin-bottom:26px}
+.lp-final .btn.primary{background:#fff;color:var(--brand-700);border-color:#fff}
+.lp-foot{padding:24px 0;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+@media (max-width:900px){
+  .lp-hero-grid,.lp-feature,.lp-pains{grid-template-columns:1fr;gap:28px}
+  .lp-feature.rev .lp-text{order:0}
+  .lp-hero h1{font-size:29px}
+  .lp-grid,.lp-grid.three{grid-template-columns:1fr 1fr}
+  .lp-nav nav a:not(.btn){display:none}
+  .lp-sec{padding:56px 0}
+}
+@media (max-width:560px){.lp-grid,.lp-grid.three{grid-template-columns:1fr}}

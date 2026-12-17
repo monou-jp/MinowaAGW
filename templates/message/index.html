@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ icon('mail') }}メッセージ</h1></div>
+  <div class="actions"><a class="btn primary" href="/message/new">{{ icon('pen-line') }}新規作成</a></div>
+</div>
+<div class="tabs">
+  {% for k, v in boxes.items() %}<a href="/message?box={{ k }}" class="{{ 'active' if box == k }}">{{ v }}{% if k == 'unread' and counts.unread %}<span class="count">{{ counts.unread }}</span>{% endif %}</a>{% endfor %}
+</div>
+<form class="card" method="post" action="/message/bulk" id="bulk-form">
+  <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="_back" value="{{ request.fullpath }}?{{ request.query_string }}">
+  <div class="toolbar">
+    <label class="check" style="margin:0"><input type="checkbox" data-check-all="ids"></label>
+    {% if box != 'sent' %}
+    <div class="btn-group">
+      {% if box == 'trash' %}<button class="btn sm" name="action" value="restore">{{ icon('undo-2', 'sm') }}元に戻す</button>
+      {% else %}
+      <button class="btn sm" name="action" value="read">{{ icon('mail-open', 'sm') }}既読</button>
+      <button class="btn sm" name="action" value="unread">{{ icon('mail', 'sm') }}未読</button>
+      <button class="btn sm" name="action" value="delete">{{ icon('trash-2', 'sm') }}削除</button>
+      {% endif %}
+    </div>
+    {% else %}<button class="btn sm" name="action" value="delete">{{ icon('trash-2', 'sm') }}送信済みから削除</button>{% endif %}
+    <div class="grow"></div>
+  </div>
+  {% if pager.items %}
+  <div class="table-wrap"><table class="table">
+    <tbody>
+    {% for msg in pager.items %}
+      {% set r = msg.messagerecipient if box != 'sent' else none %}
+      <tr class="{{ 'unread' if r and not r.read_at }}">
+        <td class="shrink"><input type="checkbox" name="ids" value="{{ msg.id }}"></td>
+        {% if r %}<td class="shrink"><button type="button" class="icon-btn sm" data-star="{{ msg.id }}" title="スター">{{ icon('star', 'sm' ~ (' text-amber' if r.starred else ' faint')) }}</button></td>{% endif %}
+        <td style="width:180px">
+          {% if box == 'sent' %}{% set st = stats.get(msg.id, (0, 0)) %}<span class="muted small">宛先 {{ st[0] }}名</span><br><span class="small {{ 'text-green' if st[0] == st[1] else 'text-amber' }}">既読 {{ st[1] }}/{{ st[0] }}</span>
+          {% else %}<span class="flex gap-8">{{ m.avatar(msg.sender, 'xs') }}<span class="ellipsis">{{ msg.sender.name }}</span></span>{% endif %}
+        </td>
+        <td><a class="row-link" href="/message/{{ msg.id }}"><span class="cell-title">{% if msg.important %}<span class="badge red">重要</span> {% endif %}{% if msg.thread_id %}<span class="muted">{{ icon('corner-up-left', 'sm') }}</span>{% endif %}{{ msg.subject }}</span>
+          <span class="cell-sub ellipsis" style="display:block;max-width:640px">{{ msg.body[:120] }}</span></a></td>
+        <td class="shrink">{% if msg.file_count %}{{ icon('paperclip', 'sm') }}{% endif %}</td>
+        <td class="shrink muted small right">{{ msg.created_at|dt }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ m.pager(pager) }}
+  {% else %}{{ m.empty('メッセージはありません' if not q else '「' ~ q ~ '」に一致するメッセージはありません', 'inbox') }}{% endif %}
+</form>
+<form method="get" class="mt-8 inline" style="justify-content:flex-end"><input type="hidden" name="box" value="{{ box }}">
+  <div class="input-icon">{{ icon('search') }}<input class="input sm" name="q" value="{{ q }}" placeholder="件名・本文・差出人で検索" style="width:280px"></div><button class="btn sm">検索</button></form>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/message.js?v={{ config.APP_VERSION }}"></script>{% endblock %}

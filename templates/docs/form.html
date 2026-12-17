@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="crumbs"><a href="/docs">文書管理</a>{{ icon('chevron-right') }}<a href="/docs?folder={{ folder.id }}">{{ folder.name }}</a>{{ icon('chevron-right') }}{{ title }}</div>
+<div class="page-head"><div><h1>{{ icon('upload') }}{{ title }}</h1></div></div>
+<form method="post" action="/docs/save" enctype="multipart/form-data" class="card" style="max-width:820px">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">{% if d %}<input type="hidden" name="id" value="{{ d.id }}">{% endif %}
+  <div class="card-body">
+    {% if d and folders %}<div class="field"><label>フォルダ</label><select class="select" name="folder">{% for f in folders %}<option value="{{ f.id }}"{% if f.id == d.folder_id %} selected{% endif %}>{{ f.name }}</option>{% endfor %}</select></div>
+    {% else %}<input type="hidden" name="folder" value="{{ folder.id }}">{% endif %}
+    <div class="field"><label>文書名<span class="req">必須</span></label><input class="input" name="title" value="{{ d.title if d else '' }}" required maxlength="150" placeholder="例：転倒・転落防止マニュアル"></div>
+    <div class="field"><label>説明</label><textarea class="textarea" name="description" style="min-height:90px">{{ d.description if d else '' }}</textarea></div>
+    <div class="field"><label>タグ（カンマ区切り）</label><input class="input" name="tags" value="{{ d.tags if d else '' }}" placeholder="例：看護部,必読,2026年度"></div>
+    <fieldset><legend>{{ '新しい版をアップロード（任意）' if d else 'ファイル' }}</legend>
+      {% if config.UPLOAD_ENABLED %}<div class="field"><input type="file" name="file" class="input" style="padding:6px"{% if not d %} required{% endif %}><div class="hint">{{ config.UPLOAD_MAX_MB }}MBまで。PDF・Word・Excelなど。</div></div>
+      <div class="field"><label>改訂内容のメモ</label><input class="input" name="note" maxlength="200" placeholder="例：第3章 夜間の巡視手順を追加"></div>
+      {% else %}<div class="demo-note mb-16">{{ icon('info') }}デモ環境ではファイルのアップロードは動作しません（文書情報のみ登録できます）。</div>{% endif %}
+    </fieldset>
+  </div>
+  <div class="card-foot form-actions"><button class="btn primary" type="submit">保存</button><a class="btn ghost" href="{{ '/docs/' ~ d.id if d else '/docs?folder=' ~ folder.id }}">キャンセル</a></div>
+</form>
+{% endblock %}

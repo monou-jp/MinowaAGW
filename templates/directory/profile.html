@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="crumbs"><a href="/directory">職員名簿</a>{{ icon('chevron-right') }}{{ person.name }}</div>
+<div class="split">
+  <div class="stack">
+    <div class="card"><div class="card-body flex gap-8" style="gap:18px;align-items:center">
+      {{ m.avatar(person, 'lg') }}
+      <div class="grow">
+        <h1 style="font-size:22px">{{ person.name }} {% if not person.is_active %}<span class="badge">無効</span>{% endif %}</h1>
+        <div class="muted">{{ person.kana }}</div>
+        <div class="mt-8"><span class="badge outline"><i class="dot st-{{ person.p_status }}"></i>{{ status_label }}</span>
+          {% if person.p_note %}<span class="small">{{ person.p_note }}</span>{% endif %}{% if person.p_until %}<span class="small muted">（{{ person.p_until }}戻り）</span>{% endif %}</div>
+      </div>
+      <div class="flex gap-8 wrap no-print">
+        {% if person.id != user.id %}
+        <a class="btn" href="/message/new?to=u:{{ person.id }}">{{ icon('mail') }}メッセージ</a>
+        <a class="btn" href="/chat/dm/{{ person.id }}">{{ icon('message-circle') }}チャット</a>
+        {% endif %}
+        <a class="btn" href="/schedule?view=group&u={{ person.id }}">{{ icon('calendar-days') }}予定</a>
+        {% if user.is_admin %}<a class="btn" href="/admin/users/{{ person.id }}">{{ icon('pencil') }}編集</a>{% endif %}
+      </div>
+    </div></div>
+    <div class="card">
+      <div class="card-head"><h2>{{ icon('calendar-days') }}今後7日間の予定</h2></div>
+      {% if events %}
+      <ul class="list">{% for e in events %}
+        <li class="list-item"><span class="time-col" style="width:120px">{{ e.start|date }} {% if e.all_day %}終日{% else %}{{ e.start|dt('hm') }}〜{{ e.end|dt('hm') }}{% endif %}</span>
+          <span class="grow">{% if e.is_private and e.owner_id != user.id %}<span class="muted">予定あり（非公開）</span>{% else %}<a href="/schedule/event/{{ e.id }}">{{ e.title }}</a>{% if e.location %}<span class="muted small">　{{ e.location }}</span>{% endif %}{% endif %}</span></li>
+      {% endfor %}</ul>
+      {% else %}<div class="empty sm">予定はありません</div>{% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('id-card') }}基本情報</h3></div>
+    <div class="card-body">
+      <dl class="kv">
+        <dt>所属</dt><dd>{{ dept_path or '—' }}</dd>
+        <dt>役職</dt><dd>{{ person.position.name if person.position else '—' }}</dd>
+        <dt>職種</dt><dd>{{ person.job_title or '—' }}</dd>
+        <dt>内線</dt><dd class="tnum">{{ person.extension or '—' }}</dd>
+        <dt>院内PHS</dt><dd class="tnum">{{ person.phs or '—' }}</dd>
+        <dt>メール</dt><dd>{% if person.email %}<a href="mailto:{{ person.email }}">{{ person.email }}</a>{% else %}—{% endif %}</dd>
+        <dt>職員番号</dt><dd class="tnum">{{ person.employee_no or '—' }}</dd>
+        <dt>グループ</dt><dd>{% for g in groups %}<span class="badge amber">{{ g.name }}</span> {% else %}—{% endfor %}</dd>
+      </dl>
+    </div>
+  </div>
+</div>
+{% endblock %}
