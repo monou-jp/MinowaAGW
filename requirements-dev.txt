@@ -1,4 +1,4 @@
 # 開発・テスト用（pip install -r requirements-dev.txt）
 -r requirements.txt
 pytest>=7
-webtest>=3
+webtest>=3.0.7
