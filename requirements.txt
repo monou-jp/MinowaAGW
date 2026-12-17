@@ -1,6 +1,6 @@
 # Minowa AGW — 実行に必要なライブラリ（Python 3.9 以上）
 bottle>=0.12.25,<0.14
-peewee>=3.14
+peewee>=4.5.3
 Jinja2>=2.11
 # 院内サーバで常駐させる場合に使用（推奨）。CGI 運用では不要
 waitress>=2.0
